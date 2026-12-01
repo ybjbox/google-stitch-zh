@@ -1,0 +1,1799 @@
+// ==UserScript==
+// @name         Google Stitch 界面汉化脚本
+// @namespace    https://github.com/ybjbox/google-stitch-zh
+// @version      1.21.0
+// @description  将 Google Stitch、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、防图标字体误翻与跨域 iframe 穿透
+// @author       ybjbox
+// @homepageURL  https://github.com/ybjbox/google-stitch-zh
+// @supportURL   https://github.com/ybjbox/google-stitch-zh/issues
+// @updateURL    https://raw.githubusercontent.com/ybjbox/google-stitch-zh/main/google-stitch-zh.user.js
+// @downloadURL  https://raw.githubusercontent.com/ybjbox/google-stitch-zh/main/google-stitch-zh.user.js
+// @match        https://*/*
+// @grant        GM_registerMenuCommand
+// @grant        GM_setClipboard
+// @run-at       document-start
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  const VERSION = '1.21.0';
+  const STITCH_HOST = 'stitch.google.com';
+  const STITCH_ORIGIN = 'https://stitch.google.com';
+  const STORAGE_KEY = 'stitch_i18n_enabled';
+
+  // 兼容油猴沙箱的顶层窗口判定
+  const ancestorOrigins = (() => {
+    try {
+      return location.ancestorOrigins ? Array.from(location.ancestorOrigins) : null;
+    } catch (_) {
+      return null;
+    }
+  })();
+
+  const isTopWindow = (() => {
+    if (ancestorOrigins !== null) {
+      return ancestorOrigins.length === 0;
+    }
+    try {
+      return window.self === window.top;
+    } catch (_) {
+      return false;
+    }
+  })();
+
+  const isStitchTop = isTopWindow && location.hostname === STITCH_HOST;
+
+  // 非 Stitch 顶层页面：立即静默退出
+  if (isTopWindow && !isStitchTop) return;
+
+  // 判断当前 iframe 是否隶属于 stitch.google.com
+  const isDirectStitchIframe = (() => {
+    if (isTopWindow) return false;
+    if (ancestorOrigins !== null) {
+      return ancestorOrigins.some((origin) => origin === STITCH_ORIGIN);
+    }
+    return (
+      document.referrer === STITCH_ORIGIN ||
+      document.referrer.startsWith(STITCH_ORIGIN + '/')
+    );
+  })();
+
+  if (!isTopWindow && ancestorOrigins !== null && !isDirectStitchIframe) return;
+
+  function loadEnabledState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === '0' || saved === 'false') return false;
+    } catch (_) {}
+    return true;
+  }
+
+  function saveEnabledState(val) {
+    try {
+      localStorage.setItem(STORAGE_KEY, val ? '1' : '0');
+    } catch (_) {}
+  }
+
+  let isEnabled = isStitchTop ? loadEnabledState() : true;
+  let activated = false;
+  let domWorkStarted = false;
+  let panelDismissed = false;
+
+  // 1. 汉化词典
+  const EXACT_DICT = {
+    // =========================================================================
+    // A. Stitch Loop 候补名单页面
+    // =========================================================================
+    'Join the waitlist - Stitch Loop': '加入候补名单 - Stitch Loop',
+    'Join the Stitch Loop waitlist': '加入 Stitch Loop 候补名单',
+    'Tell us a bit about you and your team. We\'re opening access gradually and will email you when it\'s your turn.': '请向我们介绍一下你和你的团队。我们正在分批开放访问权限，轮到你时会通过邮件通知。',
+
+    '(Required)': '（必填）',
+    'Required': '必填',
+    '(Optional)': '（选填）',
+    'Optional': '选填',
+    'Select all that apply.': '可多选。',
+    'Choose one': '请选择一项',
+    'Paste link here': '在此粘贴链接',
+    'Join waitlist': '加入候补名单',
+    'Other': '其他',
+    'Other (please specify)': '其他（请注明）',
+    'Please specify': '请具体说明',
+    'Submitting...': '正在提交...',
+    'You\'re on the waitlist!': '你已成功加入候补名单！',
+    'You\'re on the waitlist': '你已成功加入候补名单',
+    'Thanks for signing up!': '感谢报名！',
+    'This field is required': '此项为必填项',
+    'Please select at least one option': '请至少选择一项',
+
+    // 问题 1 及选项
+    'Which of the following does your team produce or support? Select all that apply.': '你的团队负责生产或支持以下哪些产品/服务？（可多选）',
+    'Which of the following does your team produce or support? Select all that apply. (Required)': '你的团队负责生产或支持以下哪些产品/服务？（可多选，必填）',
+    'Which of the following does your team produce or support?': '你的团队负责生产或支持以下哪些产品/服务？',
+    'Software, Applications, Digital Products': '软件、应用程序、数字产品',
+    'IT Systems, Network Infrastructure, or Cybersecurity': 'IT 系统、网络基础设施或网络安全',
+    'Consumer or Industrial Physical Goods': '消费类或工业类实体商品',
+    'Computing or Electronic Hardware': '计算设备或电子硬件',
+    'Consulting, Legal, or Business Advisory Services': '咨询、法律或商业顾问服务',
+    'Marketing, Creative, or Communication Deliverables': '市场营销、创意设计或传播类成果',
+    'Customer Experience, Success, or Support': '客户体验、客户成功或技术支持',
+    'N/A; just curious.': '不适用，只是好奇看看。',
+
+    // 问题 2
+    'Which of the following does your (development) team use? Select all that apply.': '你的（开发）团队使用以下哪些代码托管平台？（可多选）',
+    'Which of the following does your (development) team use? Select all that apply. (Optional)': '你的（开发）团队使用以下哪些代码托管平台？（可多选，选填）',
+    'Which of the following does your (development) team use?': '你的（开发）团队使用以下哪些代码托管平台？',
+
+    // 问题 3
+    'Which of the following tools do you or your team use for software development? Select all that apply.': '你或你的团队在软件开发中使用以下哪些工具？（可多选）',
+    'Which of the following tools do you or your team use for software development? Select all that apply. (Optional)': '你或你的团队在软件开发中使用以下哪些工具？（可多选，选填）',
+    'Which of the following tools do you or your team use for software development?': '你或你的团队在软件开发中使用以下哪些工具？',
+
+    // 问题 4 及下拉选项
+    'Which best describes your primary functional role?': '以下哪项最符合你的主要职能角色？',
+    'Which best describes your primary functional role? (Optional)': '以下哪项最符合你的主要职能角色？（选填）',
+    'Technical Executive (CTO, VP Eng, Technical Founder, etc.)': '技术高管（CTO、工程副总裁、技术创始人等）',
+    'Engineering Management/Lead (Tech Lead, Staff Eng, etc.)': '工程管理 / 技术负责人（Tech Lead、资深工程师等）',
+    'Software Engineer (Individual Contributor: Fullstack, Backend, etc.)': '软件工程师（一线研发：全栈、后端等）',
+    'Research (ML Researcher, Data Scientist, Data Engineering)': '研究与数据（机器学习研究员、数据科学家、数据工程）',
+    'Product Management (PM, TPM, etc.)': '产品管理（PM、TPM 等）',
+    'User Experience (Design, UXR, Frontend, etc.)': '用户体验（设计、用户研究、前端等）',
+    'Infrastructure & Security (DevOps, SRE, IT, etc.)': '基础设施与安全（DevOps、SRE、IT 等）',
+    'Go-to-Market (Sales, Marketing, Support, etc.)': '市场与商业化（销售、市场营销、客户支持等）',
+    'Business Operations (HR, Legal, Finance, etc.)': '业务运营（人力、法务、财务等）',
+
+    // 问题 5 及下拉选项
+    'Which of the following best describes the stage of your company?': '以下哪项最符合你所在公司的发展阶段？',
+    'Which of the following best describes the stage of your company? (Optional)': '以下哪项最符合你所在公司的发展阶段？（选填）',
+    'Pre-Product/Market Fit (Exploration): We are currently ideating, prototyping, or testing a Minimum Viable Product (MVP).': '产品市场契合前期（探索期）：目前正处于构思、原型设计或测试最小可行性产品（MVP）阶段。',
+    'Early Scaling (Growth): We have a launched product/service and are focused on aggressive user acquisition and repeatable sales.': '早期扩张期（成长期）：产品/服务已上线，正专注于快速获取用户与建立可复制的销售体系。',
+    'Late Stage/Established (Expansion): We have a proven business model and are focused on optimizing operations or entering new markets.': '后期成熟阶段（扩张期）：商业模式已得到验证，正专注于优化运营或开拓新市场。',
+    'Mature/Enterprise: We are an established market leader with stable operations and large-scale infrastructure.': '成熟大型企业：已是行业领先者，拥有稳定的运营体系和大规模基础设施。',
+    'None of the above (N/A; just curious.)': '以上皆非（不适用，只是好奇看看。）',
+
+    // 问题 6
+    'Please include a link to your LinkedIn Profile, professional website, or public GitHub repo.': '请提供你的领英（LinkedIn）主页、个人专业网站或公开 GitHub 仓库链接。',
+    'Please include a link to your LinkedIn Profile, professional website, or public GitHub repo. (Optional)': '请提供你的领英（LinkedIn）主页、个人专业网站或公开 GitHub 仓库链接。（选填）',
+
+    // 问题 7 及下拉选项
+    'Which of the following best describes your current organization\'s official policy regarding the use of generative AI tools?': '以下哪项最符合你当前所在机构关于使用生成式 AI 工具的官方政策？',
+    'Which of the following best describes your current organization\'s official policy regarding the use of generative AI tools? (Optional)': '以下哪项最符合你当前所在机构关于使用生成式 AI 工具的官方政策？（选填）',
+    'Strictly prohibited: All use of generative AI is banned.': '严格禁止：禁止一切生成式 AI 的使用。',
+    'Strictly regulated: Employees may only use specific, company-vetted, or internally hosted AI tools.': '严格管控：员工仅可使用经公司审批的特定或内部部署的 AI 工具。',
+    'Guided/flexible: Employees can use most AI tools, provided they follow specific guidelines (e.g., for data-handling or privacy).': '引导/灵活管理：只要遵守相关规范（如数据处理或隐私保护规定），员工可使用大多数 AI 工具。',
+    'Unrestricted: There are no formal restrictions or specific guidelines; employees use tools at their own discretion:': '无限制：没有正式限制或具体规范，员工可自行决定使用各类工具。',
+    'Unrestricted: There are no formal restrictions or specific guidelines; employees use tools at their own discretion.': '无限制：没有正式限制或具体规范，员工可自行决定使用各类工具。',
+    'I don\'t know.': '我不清楚。',
+
+    // 问题 8 及下拉选项
+    'How many users are actively using your product?': '目前大约有多少活跃用户在使用你的产品？',
+    'How many users are actively using your product? (Optional)': '目前大约有多少活跃用户在使用你的产品？（选填）',
+    'Product isn\'t live yet': '产品尚未上线',
+    'Less than 10': '少于 10 人',
+    '11-50': '11-50 人',
+    '51-100': '51-100 人',
+    '101-1K': '101-1 千人',
+    '1K-10K': '1 千-1 万人',
+    '10K-100K': '1 万-10 万人',
+    '100K or more': '10 万人及以上',
+    'N/A': '不适用',
+
+    // =========================================================================
+    // B. Stitch Loop 首页词条
+    // =========================================================================
+    'Home - Stitch Loop': '首页 - Stitch Loop',
+    'Experiment': '实验项目',
+    'FIND WHAT MOVES THE NEEDLE': '找到真正起关键作用的突破口',
+    'Loop until it does': '持续循环，直到指标见效',
+    'Join the waitlist': '加入候补名单',
+    'Loop is a product agent that drives outcomes': 'Loop 是一款以业务结果为导向的产品智能体',
+
+    'WATCH METRIC': '监测指标',
+    'WATCH': '监测',
+    'METRIC': '指标',
+    'DECIDE WHAT TO BUILD': '决定构建内容',
+    'DECIDE WHAT': '决定构建',
+    'TO BUILD': '什么内容',
+    'PROTOTYPE SOLUTION': '原型方案',
+    'PROTOTYPE': '原型',
+    'SOLUTION': '方案',
+    'DEPLOY CODE': '部署代码',
+    'DEPLOY': '部署',
+    'CODE': '代码',
+
+    'Meet your Loops': '认识你的 Loops',
+    'Designed to take things off your plate from day one': '从第一天起，就为你分担繁重工作',
+    'Security': '安全',
+    'DEBUGGING / BUG PREVENTION': '调试 / 缺陷预防',
+    'Finds and fixes live vulnerabilities, and then hardens your app so they don\'t come back; with built-in protection from Gemini 4 Carbon and support from CodeMender.': '发现并修复线上漏洞，随后加固你的应用防止复发；内置 Gemini 4 Carbon 防护，并获得 CodeMender 支持。',
+    'Finds and fixes live vulnerabilities, and then hardens your app so they don\'t come back; with built-in protection from Gemini 4 Carbon and support from CodeMender .': '发现并修复线上漏洞，随后加固你的应用防止复发；内置 Gemini 4 Carbon 防护，并获得 CodeMender 支持。',
+    'Finds and fixes live vulnerabilities, and then hardens your app so they don\'t come back; with built-in protection from': '发现并修复线上漏洞，随后加固你的应用防止复发；内置防护来自',
+    'and support from': '并获得支持来自',
+    'KNOWN VULNERABILITIES': '已知漏洞',
+    'KNOWN': '已知',
+    'VULNERABILITIES': '漏洞',
+    'Current': '当前',
+    'Latency': '延迟优化',
+    'PAGE LOADING': '页面加载',
+    'Watches for slow pages in the background, ships the fix, and monitors latency across every PR.': '在后台持续监测缓慢页面，自动推送修复，并在每次 PR 中跟踪延迟变化。',
+    'Accessibility': '无障碍体验',
+    'ACCESSIBILITY SCORE': '无障碍评分',
+    'Catches accessibility issues across every page, ships the fix, and re-checks every deploy so nothing regresses.': '排查每个页面的无障碍问题，推送修复方案，并在每次部署后复检以防回退。',
+    'Pick your own loop': '自定义你的 Loop',
+    'CUSTOM METRIC': '自定义指标',
+    'Watches for opportunities in the background, opens PRs, and continuously tracks production signals to learn what\'s working until you hit your goal.': '在后台持续发掘优化机会、发起 PR，并不断跟踪生产环境信号、总结有效策略，直到达成你的目标。',
+
+    'Make your own Loop': '打造专属 Loop',
+    'Loop turns scattered signals into one clear priority, gathering the evidence and doing the work for you.': 'Loop 将零散信号转化为清晰的单一优先级，自动收集依据并为你落地执行。',
+    'Close deal blockers': '消除成单障碍',
+    'Reduce failed payments': '降低支付失败率',
+    'MERGED': '已合并',
+    'SUGGESTION': '建议',
+    'PER WEEK': '每周',
+
+    'Speed up slow pages': '加速慢速页面',
+    'Make every page feel instant, for every user': '让每一位用户都能感受到秒开般的页面体验',
+    'Defer Below-the-Fold Charts & Stream Critical CSS': '延迟加载首屏以下图表并流式输出关键 CSS',
+    'Coding bundle split & latency budget tests': '正在编写代码拆分与延迟预算测试',
+    'PR #427 opened — Ready for review (+39 -88)': 'PR #427 已开启 — 等待评审 (+39 -88)',
+    'Merged PR #427 — p75 page load down -11% this week': '已合并 PR #427 — 本周 p75 页面加载耗时下降 -11%',
+    'P75 PAGE LOAD': 'P75 页面加载',
+
+    'Ship community asks': '落地社区诉求',
+    'Make sure your community never has to ask twice': '让你的社区用户不必把同一个需求提第二遍',
+    'Add Keyboard Shortcut Palette & Custom Webhook Events': '新增快捷键命令面板与自定义 Webhook 事件',
+    'Coding webhook handlers & command palette tests': '正在编写 Webhook 处理程序与命令面板测试',
+    'PR #445 opened — Ready for review (+97 -14)': 'PR #445 已开启 — 等待评审 (+97 -14)',
+    'Merged PR #445 — Repeat asks down -12% this week': '已合并 PR #445 — 本周重复提问下降 -12%',
+    'REPEAT ASKS / WEEK': '每周重复提问',
+
+    'Cut support tickets': '削减客服工单',
+    'Turn repetitive "how-to" tickets into clearer UI and guided flows': '将重复的“如何使用”类工单转化为更清晰的界面与引导流程',
+    'Intercom Conversations': 'Intercom 对话记录',
+    'Replace Opaque Toast Errors with Actionable Recovery UI': '用可操作的错误恢复界面替换含糊的 Toast 提示',
+    'Coding fix & automated regression tests in repo': '正在仓库中编写修复代码与自动化回归测试',
+    'PR #418 opened — Ready for review (+84 -19)': 'PR #418 已开启 — 等待评审 (+84 -19)',
+    'Merged PR #418 — Support tickets down -22% this week': '已合并 PR #418 — 本周客服工单下降 -22%',
+    'TICKETS / ACTIVE USERS': '工单数 / 活跃用户',
+
+    'Fix onboarding drop-off': '修复新手引导流失',
+    'Get every new signup all the way to their first win': '助力每位新注册用户顺利达成首次成功体验',
+    'Pre-fill Workspace Defaults & Streamline Step 2 Setup': '预填工作区默认配置并精简第 2 步设置流程',
+    'Coding streamlined setup flow & onboarding tests': '正在编写精简设置流程与新手引导测试',
+    'PR #431 opened — Ready for review (+112 -38)': 'PR #431 已开启 — 等待评审 (+112 -38)',
+    'Merged PR #431 — Setup completion up +9% this week': '已合并 PR #431 — 本周设置完成率提升 +9%',
+    'SETUP COMPLETION': '设置完成率',
+
+    'Squash top errors': '消灭高频报错',
+    'Make errors something your users almost never see': '让报错几乎从用户眼前消失',
+    'Guard Null Session Hydration on Concurrent Tab Switch': '在多标签页并发切换时防护空会话水合异常',
+    'Coding null-safe hydration & regression tests': '正在编写空值安全水合逻辑与回归测试',
+    'PR #440 opened — Ready for review (+73 -51)': 'PR #440 已开启 — 等待评审 (+73 -51)',
+    'Merged PR #440 — Errors / week down -19%': '已合并 PR #440 — 每周报错数下降 -19%',
+    'ERRORS / WEEK': '每周报错数',
+
+    'Proactive by default': '天生主动出击',
+    'so you stop being the glue': '让你告别繁琐的人工衔接',
+    'Proactive by default so you stop being the glue': '天生主动出击，让你告别繁琐的人工衔接',
+    'Other tools wait for you to ask and leave you stitching steps together. Loop watches, ships, and monitors the metric.': '其他工具总是等你提问，还要你手动把各个环节拼凑起来。而 Loop 会主动监测、交付修复并持续盯紧核心指标。',
+    'Other tools wait for you to ask and leave': '其他工具总是等你提问，还要你',
+    'you stitching steps together. Loop watches, ships, and monitors the metric.': '手动把各个环节拼凑起来。而 Loop 会主动监测、交付修复并持续盯紧核心指标。',
+    'PROACTIVE INSPECTION': '主动巡检',
+    'Flags /checkout at 4.2s unprompted': '无需指令，自动发现 /checkout 耗时达 4.2s',
+    'IMPLEMENT SOLUTION': '实施修复',
+    'Adds logs, prototypes & opens the PR': '补充日志、构建原型并自动发起 PR',
+    'MONITOR PROGRESS': '跟踪成效',
+    'Watches p95 across every PR → 1.1s ↺': '在每次 PR 中持续监测 p95 → 1.1s ↺',
+    'Watches p95 across every PR → 1.1s': '在每次 PR 中持续监测 p95 → 1.1s',
+
+    'Get pull requests': 'Pull Request 直接',
+    'delivered to your door': '送到你手边',
+    'Get pull requests delivered to your door': 'Pull Request 直接送到你手边',
+    'Loop plugs into GitHub to surface your pull requests, leaves you in full control of the merge, and moves your workflow to Jira or Linear in a single click.': 'Loop 直接接入 GitHub 为你呈上 PR，将合并决定权完全留给你，并支持一键把工作流同步至 Jira 或 Linear。',
+    'Coding': '编码中',
+    'Open PR': '已开 PR',
+    'Merged PR': '已合 PR',
+    'Code Solution': '代码方案',
+    'Send to...': '发送至...',
+
+    'Learns from every loop': '在每一次循环中持续进化',
+    'Most agents stop after one PR. Loop checks whether the outcome moved, reflects on what worked and what didn\'t, and changes what it picks next': '大多数智能体提完一个 PR 就此止步。Loop 会验证业务结果是否真正改善，复盘成败得失，并据此调整下一步决策。',
+    'Most agents stop after one PR. Loop checks whether the outcome moved, reflects on what worked and what didn\'t, and changes what it picks next.': '大多数智能体提完一个 PR 就此止步。Loop 会验证业务结果是否真正改善，复盘成败得失，并据此调整下一步决策。',
+    'RUN 1 · MERGED': '第 1 轮 · 已合并',
+    'Parallelized API calls · /search p95 3.4s → 1.9s': '并行化 API 请求 · /search p95 3.4s → 1.9s',
+    'REFLECT': '复盘反思',
+    'Goal <1s unmet · API fix moved p95, image tweak didn\'t': '未达 <1s 目标 · API 优化降低了 p95，图片微调未见效',
+    'RUN 2 · NEXT PICK': '第 2 轮 · 下一选择',
+    'Re-ranked suggestions → shipped edge cache · 0.8s ✓': '重新排序建议 → 上线边缘缓存 · 0.8s ✓',
+    'Re-ranked suggestions → shipped edge cache · 0.8s': '重新排序建议 → 上线边缘缓存 · 0.8s',
+
+    'Built to fit your workflow': '无缝融入你的工作流',
+    'Loop comes to you, wherever work happens.': '无论你在哪里办公，Loop 都随行左右。',
+    'WebUI': '网页控制台',
+    'Your home base for every active Loop. Inspect evidence, preview proposed fixes, and review pull requests in one place.': '管理所有活跃 Loop 的大本营。在一个界面内即可核查依据、预览修复方案并评审 PR。',
+    'Loop meets your team where you already are. Get prioritized digests in your channel, share findings in one click, and kickoff work without leaving the thread.': 'Loop 直接融入团队日常协作场景。在频道内接收优先级摘要、一键分享洞察，无需离开对话即可启动修复任务。',
+    'CLI': '命令行工具',
+    'Stay in the flow without opening another dashboard. Pull top priorities, corroborated evidence, and ready-to-build specs straight into your terminal or coding agent.': '无需再开新的仪表盘，始终保持专注心流。直接将最高优先级任务、详实依据与可执行规范拉取到终端或编程智能体中。',
+    '# 1. Connect your repo': '# 1. 连接你的代码仓库',
+    '# 2. See the top 3 things that need your attention': '# 2. 查看最需要你关注的前 3 个事项',
+    '# 3. Pipe the spec, prototype & acceptance criteria to your coding agent': '# 3. 将规范、原型与验收标准直接交给编程智能体',
+    '# 4. Check how monitored built-in metrics are holding up': '# 4. 检查各项内置监测指标的运行状态',
+
+    'One set of eyes across': '一双洞察全局的慧眼',
+    'your whole stack': '覆盖你的全技术栈',
+    'One set of eyes across your whole stack': '一双洞察全局的慧眼，覆盖你的全技术栈',
+    'Start on day one with just GitHub and your live URL; Connect analytics, error logs, and support channels anytime, so nothing hides in a blind spot.': '第一天只需接入 GitHub 与线上地址即可启动；随时连接数据分析、错误日志与客服渠道，不留任何监控盲区。',
+    'Start on day one with just GitHub and your live URL; Connect analytics,': '第一天只需接入 GitHub 与线上地址即可启动；随时连接数据分析、',
+    'error logs, and support channels anytime, so nothing hides in a blind spot.': '错误日志与客服渠道，不留任何监控盲区。',
+    'CODE & CODING AGENTS': '代码与编程智能体',
+    'ANALYTICS & WEB STANDARDS': '数据分析与 Web 标准',
+    'ERRORS, SUPPORT & DOCS': '错误追踪、客服与文档',
+    '+200 INTEGRATIONS': '+200 项集成',
+    'MCP SERVER': 'MCP 服务器',
+
+    // =========================================================================
+    // C. Stitch 主站通用词条
+    // =========================================================================
+    'Stitch - Design with AI': 'Stitch - AI 设计工具',
+    'Stitch - Projects': 'Stitch - 项目',
+    'Discord': 'Discord 社区',
+    'What\'s new?': '更新动态',
+    'What\'s New': '更新动态',
+    'Account Menu': '账号菜单',
+    'Sorry, Stitch is unavailable.': '抱歉，Stitch 暂时不可用。',
+    'Appearance': '外观',
+    'Notifications': '通知',
+    'System': '跟随系统',
+    'Keyboard shortcuts': '快捷键',
+    'Give feedback': '提交反馈',
+    'Privacy Policy': '隐私政策',
+    'Terms of Service': '服务条款',
+
+    // 账号菜单
+    'Stitch Settings': 'Stitch 设置',
+    'Manage Account': '管理账号',
+    'Switch Account': '切换账号',
+    'Terms & Privacy': '条款与隐私',
+    'Third Party Notices': '第三方声明',
+
+    // 右上角更多菜单
+    'FAQ': '常见问题',
+    'Forum': '社区论坛',
+    'Prompt Guide': '提示词指南',
+    'Privacy Notice': '隐私声明',
+
+    'BETA': '测试版',
+    'NEW': '新功能',
+    'Try Rapid': '体验 Rapid',
+    'Docs': '文档',
+
+    'My Projects': '我的项目',
+    'Shared with me': '与我共享',
+    'Search projects': '搜索项目',
+    'No projects yet': '暂无项目',
+    'No shared projects yet': '暂无共享项目',
+    'Projects shared with you will appear here.': '共享给你的项目将显示在这里。',
+    'No results found': '未找到匹配结果',
+    'Recent': '最近',
+    'Today': '今天',
+    'Yesterday': '昨天',
+    'This Week': '本周',
+    'Last 7 days': '最近 7 天',
+    'This Month': '本月',
+    'This Year': '今年',
+    'Older': '更早',
+    'Examples': '示例项目',
+    'Shared': '已共享',
+    'New Project': '新建项目',
+
+    'Meet our new and improved design agent!': '体验全新升级的设计智能体！',
+    'Welcome to Stitch..': '欢迎使用 Stitch..',
+    'Welcome to Stitch': '欢迎使用 Stitch',
+    'Start with your design': '从现有设计开始',
+    'Blank project': '空白项目',
+    'Describe your design': '描述你的设计需求',
+    'Describe your design...': '描述你的设计需求...',
+    'Stitch Agent': 'Stitch 智能体',
+
+    // “从现有设计开始”弹窗与上传提示
+    'Paste existing DESIGN.md': '粘贴现有的 DESIGN.md',
+    'DESIGN.md is an open-source standard document that describes the desired look and feel of your product.': 'DESIGN.md 是一种开源标准文档，用于描述你期望的产品外观和交互风格。',
+    'is an open-source standard document that describes the desired look and feel of your product.': '是一种开源标准文档，用于描述你期望的产品外观和交互风格。',
+    'Learn more': '了解更多',
+    'Paste a DESIGN.md file here': '在此粘贴 DESIGN.md 文件内容',
+    'Paste a DESIGN.md file here...': '在此粘贴 DESIGN.md 文件内容...',
+    'Drag and drop files': '拖放文件到此处',
+    'Upload a DESIGN.md file': '上传 DESIGN.md 文件',
+    'Upload code, images, fonts and logos': '上传代码、图片、字体和 Logo',
+    'Upload a .fig file': '上传 .fig 文件',
+    'Additional instructions': '附加说明',
+    'e.g., Favor dark mode examples from the design files. The attached image is an example of the brand logo.': '例如：优先参考设计文件中的深色模式示例。附图为品牌 Logo 示例。',
+    'Continue': '继续',
+    'Uploading...': '正在上传...',
+    'Processing...': '正在处理...',
+    'Creating project...': '正在创建项目...',
+    'Drop files here': '将文件拖放到此处',
+    'Browse files': '浏览文件',
+    'Remove file': '移除文件',
+    'Remove': '移除',
+    'Files must be 20MB or smaller': '文件大小不能超过 20MB',
+    'File must be 20MB or smaller': '文件大小不能超过 20MB',
+    'Unsupported file type': '不支持的文件类型',
+    'Unsupported file format': '不支持的文件格式',
+    'Upload failed': '上传失败',
+    'Failed to upload file': '文件上传失败',
+    'File is too large': '文件过大',
+    'Too many files': '文件数量过多',
+
+    'Our new agentic design partner.': '全新智能体设计搭档。',
+    'Speed': '极速',
+    'Gemini 3.5 Flash-Lite for rapid collaboration, still good quality.': 'Gemini 3.5 Flash-Lite：极速协作，同时保持良好品质。',
+    'Balanced': '均衡',
+    'Gemini 3.8 Flash for a balance between speed and high quality.': 'Gemini 3.8 Flash：兼顾速度与高质量输出。',
+
+    'Need inspiration?': '需要灵感？',
+    'Explore': '预览',
+    'Try prompt': '使用提示词',
+
+    'Attach file': '添加附件',
+    'Upload image': '上传图片',
+    'Enhance prompt': '优化提示词',
+    'Generate': '生成',
+    'Generating...': '正在生成...',
+    'Regenerate': '重新生成',
+    'Export': '导出',
+    'Export to Figma': '导出到 Figma',
+    'Copy code': '复制代码',
+    'View code': '查看代码',
+    'Preview': '预览',
+    'Share': '分享',
+    'Rename': '重命名',
+    'Duplicate': '创建副本',
+    'Delete': '删除',
+    'Cancel': '取消',
+    'Save': '保存',
+    'Confirm': '确认',
+    'Close': '关闭',
+    'Back': '返回',
+    'Next': '下一步',
+    'Skip': '跳过',
+    'Done': '完成',
+    'Apply': '应用',
+    'Reset': '重置',
+    'Clear': '清空',
+    'Got it': '知道了',
+    'Try again': '重试',
+    'Loading...': '加载中...',
+    'Copied': '已复制',
+    'Copied to clipboard': '已复制到剪贴板',
+    'Settings': '设置',
+    'Desktop': '桌面端',
+    'Mobile': '移动端',
+    'Tablet': '平板端',
+    'Web': '网页端',
+    'App': '应用端',
+    'Theme': '主题',
+    'Light': '浅色',
+    'Dark': '深色',
+    'Undo': '撤销',
+    'Redo': '重做',
+    'Zoom in': '放大',
+    'Zoom out': '缩小',
+    'Fit to screen': '适应屏幕',
+    'Send feedback': '发送反馈',
+    'Help': '帮助',
+    'Privacy': '隐私政策',
+    'Terms': '服务条款',
+    'Sign out': '退出登录'
+  };
+
+  function normalizeKey(str) {
+    return str
+      .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+      .replace(/\u2026/g, '...')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2010\u2011\u2012\u2013\u2212]/g, '-')
+      .replace(/\u00A0/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')')
+      .trim()
+      .toLowerCase();
+  }
+
+  const LOWER_DICT = Object.create(null);
+  for (const [k, v] of Object.entries(EXACT_DICT)) {
+    LOWER_DICT[normalizeKey(k)] = v;
+  }
+
+  const PLACEHOLDER_KEYS = new Set([
+    normalizeKey('Describe your design'),
+    normalizeKey('Describe your design...'),
+    normalizeKey('Paste a DESIGN.md file here'),
+    normalizeKey('Paste a DESIGN.md file here...'),
+    normalizeKey('Paste link here'),
+    normalizeKey('e.g., Favor dark mode examples from the design files. The attached image is an example of the brand logo.')
+  ]);
+
+  // 2. 动态格式正则转换
+  const MONTH_MAP = {
+    jan: '1', feb: '2', mar: '3', apr: '4', may: '5', jun: '6',
+    jul: '7', aug: '8', sep: '9', oct: '10', nov: '11', dec: '12'
+  };
+  const DATE_REGEX = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+(\d{1,2}),\s+(\d{4})$/i;
+  const RELATIVE_TIME_REGEX = /^(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i;
+  const TIME_UNIT_MAP = {
+    second: '秒', minute: '分钟', hour: '小时',
+    day: '天', week: '周', month: '个月', year: '年'
+  };
+  const PER_WEEK_REGEX = /^([+-]?\d+(?:\.\d+)?%)\s+per\s+week$/i;
+  const FILE_SIZE_LIMIT_REGEX = /^files?\s+must\s+be\s+(\d+(?:\.\d+)?\s*(?:b|kb|mb|gb))\s+or\s+smaller\.?$/i;
+
+  const SKIP_CHILDREN_TAGS = new Set([
+    'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'INPUT'
+  ]);
+
+  // 图标字体保护配置
+  const ICON_TAGS = new Set(['MAT-ICON', 'MD-ICON', 'GOOGLE-SYMBOLS', 'M-ICON', 'DESC']);
+  const ICON_CLASS_RE = /material-icons|material-symbols|google-symbols|mat-icon|icon-font|glyph|fa-solid|fa-regular/i;
+  const ICON_FONT_RE = /Material\s*(Icons|Symbols)|Google\s*Symbols|Symbols\s*(Outlined|Rounded|Sharp)|Icon|Glyph/i;
+  const LOWER_ICON_WORD_RE = /^[a-z][a-z0-9_]*$/;
+
+  const TRANSLATABLE_ATTR_NAMES = new Set([
+    'placeholder',
+    'title',
+    'aria-label',
+    'aria-placeholder',
+    'aria-description',
+    'label',
+    'hint',
+    'supporting-text',
+    'placeholder-text',
+    'empty-text'
+  ]);
+
+  const OBSERVED_ATTRS = [
+    'placeholder',
+    'data-placeholder',
+    'aria-placeholder',
+    'aria-description',
+    'data-empty-text',
+    'data-text',
+    'label',
+    'hint',
+    'title',
+    'aria-label'
+  ];
+
+  // 原文记录表（用于无损还原原版英文）
+  const originalTextMap = new WeakMap();
+  const originalAttrMap = new WeakMap();
+  const originalPropMap = new WeakMap();
+  let savedTitle = null;
+
+  const observedRoots = new WeakSet();
+  const attachedIframes = new WeakSet();
+  const pendingRoots = new Set();
+  let scheduled = false;
+
+  function isOwnUiNode(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
+    if (el.id === 'stitch-i18n-toast' || el.id === 'stitch-i18n-panel') return true;
+    return Boolean(el.closest && el.closest('#stitch-i18n-panel, #stitch-i18n-toast'));
+  }
+
+  function isIconFontElement(el, rawText) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
+    if (ICON_TAGS.has(el.tagName.toUpperCase())) return true;
+
+    const cls = typeof el.className === 'string' ? el.className : '';
+    if (cls && ICON_CLASS_RE.test(cls)) return true;
+
+    const trimmed = typeof rawText === 'string' ? rawText.trim() : '';
+    if (trimmed && LOWER_ICON_WORD_RE.test(trimmed)) {
+      if (el.getAttribute('aria-hidden') === 'true') return true;
+      if (el.getAttribute('role') === 'img') return true;
+      try {
+        const style = window.getComputedStyle(el);
+        if (style.fontFamily && ICON_FONT_RE.test(style.fontFamily)) return true;
+        if (style.fontFeatureSettings && /liga/i.test(style.fontFeatureSettings)) return true;
+      } catch (_) {}
+      return false;
+    }
+
+    try {
+      const ff = window.getComputedStyle(el).fontFamily || '';
+      if (ICON_FONT_RE.test(ff)) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function translateString(raw) {
+    if (!raw || typeof raw !== 'string') return raw;
+    const key = normalizeKey(raw);
+    if (!key) return raw;
+
+    let translated = LOWER_DICT[key];
+
+    if (!translated) {
+      const dateMatch = key.match(DATE_REGEX);
+      if (dateMatch) {
+        const [, month, day, year] = dateMatch;
+        translated = `${year}年${MONTH_MAP[month]}月${day}日`;
+      }
+    }
+
+    if (!translated) {
+      const relMatch = key.match(RELATIVE_TIME_REGEX);
+      if (relMatch) {
+        const [, num, unit] = relMatch;
+        translated = `${num} ${TIME_UNIT_MAP[unit]}前`;
+      }
+    }
+
+    if (!translated) {
+      const weekMatch = key.match(PER_WEEK_REGEX);
+      if (weekMatch) {
+        translated = `每周 ${weekMatch[1]}`;
+      }
+    }
+
+    if (!translated) {
+      const sizeMatch = key.match(FILE_SIZE_LIMIT_REGEX);
+      if (sizeMatch) {
+        translated = `文件大小不能超过 ${sizeMatch[1].replace(/\s+/g, '').toUpperCase()}`;
+      }
+    }
+
+    if (!translated) return raw;
+
+    const leading = raw.match(/^\s*/)[0];
+    const trailing = raw.match(/\s*$/)[0];
+    return leading + translated + trailing;
+  }
+
+  function translateTitle() {
+    if (!isEnabled || !document.title) return;
+    const current = document.title;
+    const next = translateString(current);
+    if (next !== current) {
+      savedTitle = { orig: current, zh: next };
+      document.title = next;
+    }
+  }
+
+  function restoreTitle() {
+    if (savedTitle && document.title === savedTitle.zh) {
+      document.title = savedTitle.orig;
+    }
+  }
+
+  function recordAttrOriginal(el, attrName, orig, zh) {
+    let map = originalAttrMap.get(el);
+    if (!map) {
+      map = new Map();
+      originalAttrMap.set(el, map);
+    }
+    const prev = map.get(attrName);
+    if (!prev || prev.zh !== orig) {
+      map.set(attrName, { orig, zh });
+    } else {
+      prev.zh = zh;
+    }
+  }
+
+  function recordPropOriginal(el, propName, orig, zh) {
+    let rec = originalPropMap.get(el);
+    if (!rec) {
+      rec = {};
+      originalPropMap.set(el, rec);
+    }
+    const prev = rec[propName];
+    if (!prev || prev.zh !== orig) {
+      rec[propName] = { orig, zh };
+    } else {
+      prev.zh = zh;
+    }
+  }
+
+  function translateAttributes(el) {
+    if (!isEnabled || !el || !el.attributes || isOwnUiNode(el)) return;
+
+    for (let i = 0; i < el.attributes.length; i++) {
+      const attr = el.attributes[i];
+      const name = attr.name.toLowerCase();
+      if (TRANSLATABLE_ATTR_NAMES.has(name) || name.startsWith('data-')) {
+        const original = attr.value;
+        const next = translateString(original);
+        if (next !== original) {
+          recordAttrOriginal(el, attr.name, original, next);
+          el.setAttribute(attr.name, next);
+        }
+      }
+    }
+
+    if ('placeholder' in el && typeof el.placeholder === 'string' && el.placeholder) {
+      const original = el.placeholder;
+      const next = translateString(original);
+      if (next !== original) {
+        recordPropOriginal(el, 'placeholder', original, next);
+        el.placeholder = next;
+      }
+    }
+
+    if (el.tagName === 'INPUT' && (el.type === 'submit' || el.type === 'button') && el.value) {
+      const original = el.value;
+      const next = translateString(original);
+      if (next !== original) {
+        recordPropOriginal(el, 'value', original, next);
+        el.value = next;
+      }
+    }
+  }
+
+  function restoreAttributes(el) {
+    if (!el || isOwnUiNode(el)) return;
+
+    const attrMap = originalAttrMap.get(el);
+    if (attrMap) {
+      for (const [attrName, rec] of attrMap.entries()) {
+        if (el.getAttribute(attrName) === rec.zh) {
+          el.setAttribute(attrName, rec.orig);
+        }
+      }
+    }
+
+    const propRec = originalPropMap.get(el);
+    if (propRec) {
+      if (propRec.placeholder && el.placeholder === propRec.placeholder.zh) {
+        el.placeholder = propRec.placeholder.orig;
+      }
+      if (propRec.value && el.value === propRec.value.zh) {
+        el.value = propRec.value.orig;
+      }
+    }
+  }
+
+  function handleIframeElement(iframe) {
+    if (!iframe || iframe.tagName !== 'IFRAME') return;
+
+    const tryProcess = () => {
+      try {
+        const doc = iframe.contentDocument;
+        if (doc && doc.body) {
+          observeRoot(doc.body);
+          if (isEnabled) {
+            translateNode(doc.body);
+          } else {
+            restoreNode(doc.body);
+          }
+        }
+      } catch (_) {}
+      try {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.postMessage(
+            { type: 'STITCH_I18N_ACTIVATE', enabled: isEnabled },
+            '*'
+          );
+        }
+      } catch (_) {}
+    };
+
+    tryProcess();
+
+    if (!attachedIframes.has(iframe)) {
+      attachedIframes.add(iframe);
+      iframe.addEventListener('load', () => {
+        tryProcess();
+        setTimeout(tryProcess, 400);
+        setTimeout(tryProcess, 1200);
+      });
+    }
+  }
+
+  function translateNode(node) {
+    if (!isEnabled || !node) return;
+
+    if (node.nodeType === Node.TEXT_NODE) {
+      const parent = node.parentElement;
+      if (parent) {
+        if (isOwnUiNode(parent)) return;
+        const tag = parent.tagName.toUpperCase();
+        if (SKIP_CHILDREN_TAGS.has(tag) || ICON_TAGS.has(tag)) return;
+        const cls = typeof parent.className === 'string' ? parent.className : '';
+        if (cls && ICON_CLASS_RE.test(cls)) return;
+
+        if (parent.isContentEditable) {
+          const key = normalizeKey(node.nodeValue || '');
+          const isKnownPlaceholder = PLACEHOLDER_KEYS.has(key);
+          const isPlaceholderNode =
+            isKnownPlaceholder ||
+            parent.getAttribute('aria-hidden') === 'true' ||
+            /placeholder/i.test(cls);
+          const isFocused =
+            document.activeElement === parent ||
+            (document.activeElement && parent.contains(document.activeElement));
+
+          if (!isPlaceholderNode || (isFocused && !isKnownPlaceholder)) return;
+        }
+      }
+
+      const original = node.nodeValue;
+      const next = translateString(original);
+      if (next !== original) {
+        if (parent && isIconFontElement(parent, original)) {
+          return;
+        }
+        const prev = originalTextMap.get(node);
+        if (!prev || prev.zh !== original) {
+          originalTextMap.set(node, { orig: original, zh: next });
+        } else {
+          prev.zh = next;
+        }
+        node.nodeValue = next;
+      }
+      return;
+    }
+
+    if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (isOwnUiNode(node)) return;
+
+        translateAttributes(node);
+
+        if (node.tagName === 'IFRAME') {
+          handleIframeElement(node);
+        }
+
+        if (node.shadowRoot) {
+          observeRoot(node.shadowRoot);
+          translateNode(node.shadowRoot);
+        }
+
+        const tag = node.tagName.toUpperCase();
+        if (SKIP_CHILDREN_TAGS.has(tag) || ICON_TAGS.has(tag)) {
+          return;
+        }
+      }
+
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        translateNode(child);
+      }
+    }
+  }
+
+  function sweepInputs(root) {
+    if (!isEnabled || !root || !root.querySelectorAll) return;
+    try {
+      const targets = root.querySelectorAll(
+        'textarea, input, [contenteditable], [role="textbox"], [placeholder], [data-placeholder], [aria-placeholder]'
+      );
+      for (let i = 0; i < targets.length; i++) {
+        const el = targets[i];
+        translateAttributes(el);
+        if (el.shadowRoot) {
+          observeRoot(el.shadowRoot);
+          translateNode(el.shadowRoot);
+          sweepInputs(el.shadowRoot);
+        }
+        if (el.isContentEditable) {
+          translateNode(el);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function restoreNode(node) {
+    if (!node) return;
+
+    if (node.nodeType === Node.TEXT_NODE) {
+      const rec = originalTextMap.get(node);
+      if (rec && node.nodeValue === rec.zh) {
+        node.nodeValue = rec.orig;
+      }
+      return;
+    }
+
+    if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (isOwnUiNode(node)) return;
+
+        restoreAttributes(node);
+
+        if (node.tagName === 'IFRAME') {
+          try {
+            const doc = node.contentDocument;
+            if (doc && doc.body) {
+              restoreNode(doc.body);
+            }
+          } catch (_) {}
+        }
+
+        if (node.shadowRoot) {
+          restoreNode(node.shadowRoot);
+        }
+
+        if (SKIP_CHILDREN_TAGS.has(node.tagName.toUpperCase())) {
+          return;
+        }
+      }
+
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        restoreNode(child);
+      }
+    }
+  }
+
+  function scheduleTranslate(root) {
+    if (!isEnabled) return;
+    pendingRoots.add(root);
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      const roots = Array.from(pendingRoots);
+      pendingRoots.clear();
+      if (!isEnabled) return;
+      for (const r of roots) {
+        translateNode(r);
+        sweepInputs(r);
+      }
+    });
+  }
+
+  function broadcastToChildFrames(msg) {
+    const sent = new Set();
+    try {
+      for (let i = 0; i < window.frames.length; i++) {
+        const fw = window.frames[i];
+        if (fw && !sent.has(fw)) {
+          sent.add(fw);
+          try { fw.postMessage(msg, '*'); } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    try {
+      document.querySelectorAll('iframe').forEach((f) => {
+        const fw = f.contentWindow;
+        if (fw && !sent.has(fw)) {
+          sent.add(fw);
+          try { fw.postMessage(msg, '*'); } catch (_) {}
+        }
+      });
+    } catch (_) {}
+  }
+
+  function observeRoot(root) {
+    if (!root || observedRoots.has(root)) return;
+    observedRoots.add(root);
+
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.type === 'childList') {
+          for (const added of m.addedNodes) {
+            if (added.nodeType === Node.ELEMENT_NODE) {
+              if (added.tagName === 'IFRAME') {
+                handleIframeElement(added);
+              } else if (added.querySelectorAll) {
+                added.querySelectorAll('iframe').forEach(handleIframeElement);
+              }
+            }
+            if (isEnabled) scheduleTranslate(added);
+          }
+        } else if (isEnabled) {
+          if (m.type === 'characterData') {
+            translateNode(m.target);
+          } else if (m.type === 'attributes') {
+            translateAttributes(m.target);
+          }
+        }
+      }
+      if (isStitchTop && !panelDismissed && !document.getElementById('stitch-i18n-panel')) {
+        ensureFloatingPanel();
+      }
+    });
+
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: OBSERVED_ATTRS
+    });
+  }
+
+  function applyLanguageState() {
+    try {
+      if (isEnabled) {
+        translateTitle();
+        if (document.body) {
+          translateNode(document.body);
+          sweepInputs(document.body);
+        }
+      } else {
+        restoreTitle();
+        if (document.body) restoreNode(document.body);
+      }
+      updateToggleButtonUI();
+      broadcastToChildFrames({ type: 'STITCH_I18N_SET_ENABLED', enabled: isEnabled });
+    } catch (err) {
+      console.error('[Stitch 汉化] 切换语言出错:', err);
+    }
+  }
+
+  function toggleLanguage() {
+    if (!isStitchTop) {
+      try {
+        window.top.postMessage({ type: 'STITCH_I18N_TOGGLE_LANG' }, '*');
+      } catch (_) {}
+      return;
+    }
+
+    isEnabled = !isEnabled;
+    saveEnabledState(isEnabled);
+    applyLanguageState();
+    showToast(
+      isEnabled
+        ? '已切换为「简体中文」界面（已记住你的选择）'
+        : '已恢复「原版英文」界面（已记住你的选择）'
+    );
+  }
+
+  // =========================================================================
+  // 3. 未汉化英文扫描器 + 输入框诊断器
+  // =========================================================================
+  const SNAKE_ICON_RE = /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/;
+  const URL_OR_EMAIL_RE = /^(https?:\/\/|www\.|[\w.-]+@[\w.-]+\.\w+)/i;
+
+  function isCandidateUntranslated(raw) {
+    if (!raw || typeof raw !== 'string') return false;
+    const cleaned = raw.replace(/\s+/g, ' ').trim();
+    if (!cleaned) return false;
+    if (cleaned.length > 200 || !/[a-zA-Z]{2,}/.test(cleaned)) return false;
+    if (/[\u4e00-\u9fff]/.test(cleaned)) return false;
+    if (SNAKE_ICON_RE.test(cleaned)) return false;
+    if (URL_OR_EMAIL_RE.test(cleaned)) return false;
+
+    const key = normalizeKey(cleaned);
+    if (LOWER_DICT[key]) return false;
+    if (
+      DATE_REGEX.test(key) ||
+      RELATIVE_TIME_REGEX.test(key) ||
+      PER_WEEK_REGEX.test(key) ||
+      FILE_SIZE_LIMIT_REGEX.test(key)
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function isElementHiddenOrIcon(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
+    if (isOwnUiNode(el)) return true;
+    const tag = el.tagName.toUpperCase();
+    if (SKIP_CHILDREN_TAGS.has(tag) || ICON_TAGS.has(tag)) return true;
+    if (el.hidden) return true;
+
+    const cls = typeof el.className === 'string' ? el.className : '';
+    if (cls && ICON_CLASS_RE.test(cls)) return true;
+
+    try {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+        return true;
+      }
+      if (style.fontFamily && ICON_FONT_RE.test(style.fontFamily)) {
+        return true;
+      }
+    } catch (_) {}
+
+    return false;
+  }
+
+  function collectUntranslatedFromRoot(root, bucket, stats) {
+    if (!root) return;
+
+    function addIfValid(str) {
+      if (isCandidateUntranslated(str)) {
+        const cleaned = str.replace(/\s+/g, ' ').trim();
+        bucket.set(normalizeKey(cleaned), cleaned);
+      }
+    }
+
+    function walk(node) {
+      if (!node) return;
+
+      if (node.nodeType === Node.TEXT_NODE) {
+        const parent = node.parentElement;
+        if (!parent || isElementHiddenOrIcon(parent) || isIconFontElement(parent, node.nodeValue)) {
+          return;
+        }
+
+        if (parent.isContentEditable) {
+          const isPlaceholder =
+            parent.getAttribute('aria-hidden') === 'true' ||
+            /placeholder/i.test(String(parent.className || ''));
+          if (!isPlaceholder) return;
+        }
+
+        addIfValid(node.nodeValue);
+        return;
+      }
+
+      if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          if (isOwnUiNode(node)) return;
+
+          for (const attr of OBSERVED_ATTRS) {
+            if (node.hasAttribute(attr)) {
+              addIfValid(node.getAttribute(attr));
+            }
+          }
+          if ('placeholder' in node && typeof node.placeholder === 'string') {
+            addIfValid(node.placeholder);
+          }
+
+          if (node.tagName === 'IFRAME') {
+            try {
+              const doc = node.contentDocument;
+              if (doc && doc.body) {
+                if (stats) stats.localIframes += 1;
+                walk(doc.body);
+              }
+            } catch (_) {}
+          }
+
+          if (isElementHiddenOrIcon(node)) return;
+
+          if (node.shadowRoot) {
+            walk(node.shadowRoot);
+          }
+        }
+
+        for (let child = node.firstChild; child; child = child.nextSibling) {
+          walk(child);
+        }
+      }
+    }
+
+    walk(root);
+  }
+
+  function scanLocalFrame() {
+    const bucket = new Map();
+    const stats = { localIframes: 0 };
+    if (document.body) {
+      collectUntranslatedFromRoot(document.body, bucket, stats);
+    }
+    return { items: Array.from(bucket.values()), localIframes: stats.localIframes };
+  }
+
+  function inspectLocalInputs() {
+    const reports = [];
+    const seen = new Set();
+
+    function inspectRoot(root, prefix) {
+      if (!root || !root.querySelectorAll) return;
+      const list = root.querySelectorAll(
+        'textarea, input, [contenteditable], [role="textbox"], [data-placeholder]'
+      );
+      list.forEach((el) => {
+        if (seen.has(el) || isOwnUiNode(el)) return;
+        seen.add(el);
+        const attrs = {};
+        for (let i = 0; i < el.attributes.length; i++) {
+          const a = el.attributes[i];
+          if (/^(placeholder|aria-|data-|role|contenteditable|type|label|hint|name)/i.test(a.name)) {
+            attrs[a.name] = a.value;
+          }
+        }
+        let beforeContent = '';
+        try {
+          const c = window.getComputedStyle(el, '::before').content;
+          if (c && c !== 'none' && c !== 'normal') beforeContent = c;
+        } catch (_) {}
+        const childBefore = [];
+        if (el.isContentEditable) {
+          el.querySelectorAll('*').forEach((ch) => {
+            try {
+              const c = window.getComputedStyle(ch, '::before').content;
+              if (c && c !== 'none' && c !== 'normal') {
+                childBefore.push(`${ch.tagName.toLowerCase()}::before=${c}`);
+              }
+            } catch (_) {}
+          });
+        }
+        reports.push(
+          `${prefix}<${el.tagName.toLowerCase()}> prop.placeholder=${JSON.stringify(el.placeholder || '')} attrs=${JSON.stringify(attrs)}` +
+            (beforeContent ? ` ::before=${beforeContent}` : '') +
+            (childBefore.length ? ` childBefore=${JSON.stringify(childBefore)}` : '') +
+            (el.shadowRoot ? ' [hasOpenShadowRoot]' : '')
+        );
+      });
+
+      root.querySelectorAll('*').forEach((el) => {
+        if (el.shadowRoot) inspectRoot(el.shadowRoot, `${prefix}[shadow:${el.tagName.toLowerCase()}] `);
+      });
+    }
+
+    if (document.body) inspectRoot(document.body, `[${location.hostname}] `);
+    return reports;
+  }
+
+  function escapeSingleQuote(str) {
+    return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  }
+
+  function copyTextToClipboard(text) {
+    try {
+      if (typeof GM_setClipboard === 'function') {
+        GM_setClipboard(text, 'text');
+        return true;
+      }
+    } catch (_) {}
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+      return true;
+    }
+    return false;
+  }
+
+  function getUiMountRoot() {
+    return document.body || document.documentElement;
+  }
+
+  function showToast(message, isError = false) {
+    const mountRoot = getUiMountRoot();
+    if (!mountRoot) return;
+    const existing = document.getElementById('stitch-i18n-toast');
+    if (existing) existing.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'stitch-i18n-toast';
+    toast.textContent = message;
+    Object.assign(toast.style, {
+      position: 'fixed',
+      top: '20px',
+      right: '20px',
+      zIndex: '2147483647',
+      maxWidth: '380px',
+      padding: '12px 16px',
+      borderRadius: '10px',
+      background: isError ? '#b91c1c' : '#18181b',
+      color: '#ffffff',
+      fontSize: '13px',
+      lineHeight: '1.5',
+      whiteSpace: 'pre-line',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
+      border: '1px solid rgba(255,255,255,0.14)',
+      transition: 'opacity 0.25s ease'
+    });
+
+    mountRoot.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 260);
+    }, 4000);
+  }
+
+  // =========================================================================
+  // 4. 页面右下角悬浮工具条
+  // =========================================================================
+  function updateToggleButtonUI() {
+    const dot = document.getElementById('stitch-i18n-toggle-dot');
+    const label = document.getElementById('stitch-i18n-toggle-label');
+    const btn = document.getElementById('stitch-i18n-toggle-btn');
+    if (!dot || !label || !btn) return;
+
+    if (isEnabled) {
+      dot.style.background = '#22c55e';
+      label.textContent = '中 / EN';
+      btn.title = '当前：简体中文（点击切换回原版英文，快捷键 Alt+Shift+L）';
+    } else {
+      dot.style.background = '#a1a1aa';
+      label.textContent = 'EN / 中';
+      btn.title = '当前：原版英文（点击切换为简体中文，快捷键 Alt+Shift+L）';
+    }
+  }
+
+  function ensureFloatingPanel() {
+    try {
+      const mountRoot = getUiMountRoot();
+      if (!isStitchTop || panelDismissed || !mountRoot) return;
+      if (document.getElementById('stitch-i18n-panel')) {
+        updateToggleButtonUI();
+        return;
+      }
+
+      const panel = document.createElement('div');
+      panel.id = 'stitch-i18n-panel';
+      Object.assign(panel.style, {
+        position: 'fixed',
+        bottom: '20px',
+        right: '20px',
+        zIndex: '2147483646',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '2px',
+        padding: '4px 6px',
+        borderRadius: '999px',
+        background: 'rgba(24, 24, 27, 0.92)',
+        backdropFilter: 'blur(8px)',
+        color: '#ffffff',
+        fontSize: '12px',
+        lineHeight: '1.2',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.24)',
+        border: '1px solid rgba(255, 255, 255, 0.16)'
+      });
+
+      const addHover = (btn) => {
+        btn.addEventListener('mouseenter', () => {
+          btn.style.background = 'rgba(255, 255, 255, 0.14)';
+        });
+        btn.addEventListener('mouseleave', () => {
+          btn.style.background = 'transparent';
+        });
+      };
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.id = 'stitch-i18n-toggle-btn';
+      toggleBtn.type = 'button';
+      Object.assign(toggleBtn.style, {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        border: 'none',
+        background: 'transparent',
+        color: '#ffffff',
+        cursor: 'pointer',
+        padding: '4px 9px',
+        fontSize: '12px',
+        fontWeight: '600',
+        borderRadius: '999px',
+        lineHeight: '1.2'
+      });
+
+      const dot = document.createElement('span');
+      dot.id = 'stitch-i18n-toggle-dot';
+      Object.assign(dot.style, {
+        width: '7px',
+        height: '7px',
+        borderRadius: '50%',
+        display: 'inline-block',
+        flexShrink: '0'
+      });
+
+      const toggleLabel = document.createElement('span');
+      toggleLabel.id = 'stitch-i18n-toggle-label';
+
+      toggleBtn.appendChild(dot);
+      toggleBtn.appendChild(toggleLabel);
+      addHover(toggleBtn);
+      toggleBtn.addEventListener('click', toggleLanguage);
+
+      const divider = document.createElement('span');
+      Object.assign(divider.style, {
+        width: '1px',
+        height: '14px',
+        background: 'rgba(255, 255, 255, 0.2)',
+        margin: '0 2px'
+      });
+
+      const scanBtn = document.createElement('button');
+      scanBtn.type = 'button';
+      scanBtn.textContent = '📋 采集未汉化';
+      scanBtn.title = '扫描当前页面（含内嵌框架）未汉化英文并复制到剪贴板 (Alt+Shift+E)';
+      Object.assign(scanBtn.style, {
+        border: 'none',
+        background: 'transparent',
+        color: '#ffffff',
+        cursor: 'pointer',
+        padding: '4px 8px',
+        fontSize: '12px',
+        fontWeight: '500',
+        borderRadius: '999px',
+        lineHeight: '1.2'
+      });
+      addHover(scanBtn);
+      scanBtn.addEventListener('click', startCoordinatedScan);
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '×';
+      closeBtn.title = '暂时隐藏悬浮条（刷新页面或在油猴菜单中可恢复）';
+      Object.assign(closeBtn.style, {
+        border: 'none',
+        background: 'transparent',
+        color: 'rgba(255, 255, 255, 0.7)',
+        cursor: 'pointer',
+        padding: '2px 6px',
+        fontSize: '14px',
+        lineHeight: '1',
+        borderRadius: '999px'
+      });
+      addHover(closeBtn);
+      closeBtn.addEventListener('click', () => {
+        panelDismissed = true;
+        panel.remove();
+      });
+
+      panel.appendChild(toggleBtn);
+      panel.appendChild(divider);
+      panel.appendChild(scanBtn);
+      panel.appendChild(closeBtn);
+      mountRoot.appendChild(panel);
+      updateToggleButtonUI();
+    } catch (err) {
+      console.error('[Stitch 汉化] 悬浮条渲染失败:', err);
+    }
+  }
+
+  let activeScan = null;
+  let activeDiag = null;
+
+  function finishScan() {
+    if (!activeScan) return;
+    const { itemsMap, respondedFrames, totalIframes } = activeScan;
+    activeScan = null;
+
+    const list = Array.from(itemsMap.values());
+    const frameHint =
+      totalIframes > 0
+        ? `（共检测 ${totalIframes} 个 iframe，成功响应 ${respondedFrames} 个）`
+        : '';
+
+    if (list.length === 0) {
+      if (totalIframes > 0 && respondedFrames === 0) {
+        const srcs = Array.from(document.querySelectorAll('iframe'))
+          .map((f) => f.getAttribute('src') || '(无 src)')
+          .join('\n');
+        copyTextToClipboard(`// iframe 未响应诊断\n${srcs}`);
+        showToast(
+          `检测到 ${totalIframes} 个 iframe 但均未响应！\n已将 iframe 地址复制到剪贴板，发给我即可针对性修复。`,
+          true
+        );
+      } else {
+        showToast(`未扫描到残留的英文界面文本${frameHint}。`);
+      }
+      return;
+    }
+
+    const lines = [
+      `// Google Stitch 未汉化英文扫描结果（共 ${list.length} 条）${frameHint}`,
+      '// 提示：如包含你的私人项目名，发送前可手动删掉对应行',
+      ...list.map((text) => `'${escapeSingleQuote(text)}': '',`)
+    ];
+    const output = lines.join('\n');
+
+    copyTextToClipboard(output);
+    console.log('[Stitch 汉化] 扫描结果：\n' + output);
+    showToast(`已复制 ${list.length} 条未汉化英文到剪贴板${frameHint}，直接粘贴发给我即可。`);
+  }
+
+  function startCoordinatedScan() {
+    if (!isStitchTop) {
+      try {
+        window.top.postMessage({ type: 'STITCH_I18N_TRIGGER_SCAN' }, '*');
+      } catch (_) {}
+      return;
+    }
+
+    if (activeScan && activeScan.timer) {
+      clearTimeout(activeScan.timer);
+    }
+
+    document.querySelectorAll('iframe').forEach(handleIframeElement);
+
+    const scanId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const itemsMap = new Map();
+    const local = scanLocalFrame();
+
+    for (const item of local.items) {
+      itemsMap.set(normalizeKey(item), item);
+    }
+
+    const totalIframes = document.querySelectorAll('iframe').length;
+
+    activeScan = {
+      scanId,
+      itemsMap,
+      totalIframes,
+      respondedFrames: local.localIframes,
+      timer: setTimeout(finishScan, 500)
+    };
+
+    broadcastToChildFrames({ type: 'STITCH_I18N_SCAN_REQ', scanId });
+  }
+
+  function startInputDiagnostic() {
+    if (!isStitchTop) return;
+    if (activeDiag && activeDiag.timer) clearTimeout(activeDiag.timer);
+
+    const diagId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const lines = inspectLocalInputs();
+
+    activeDiag = {
+      diagId,
+      lines,
+      timer: setTimeout(() => {
+        if (!activeDiag) return;
+        const result = activeDiag.lines;
+        activeDiag = null;
+        const text = result.length
+          ? `// Stitch 输入框结构诊断（共 ${result.length} 个）\n` + result.join('\n')
+          : '// 未检测到输入框元素';
+        copyTextToClipboard(text);
+        showToast(`已复制 ${result.length} 条输入框诊断信息到剪贴板，粘贴发给我即可精准修复。`);
+      }, 500)
+    };
+
+    broadcastToChildFrames({ type: 'STITCH_I18N_DIAG_REQ', diagId });
+  }
+
+  function copyIframeOrigins() {
+    const info = Array.from(document.querySelectorAll('iframe')).map((f, idx) => {
+      const src = f.getAttribute('src') || '(无 src / srcdoc)';
+      const sandbox = f.getAttribute('sandbox') || '无';
+      return `#${idx + 1} src=${src} | sandbox=${sandbox}`;
+    });
+    const out = info.length ? info.join('\n') : '当前页未检测到 iframe';
+    copyTextToClipboard(out);
+    showToast(info.length ? `已复制 ${info.length} 个 iframe 信息：\n${out}` : out);
+  }
+
+  // =========================================================================
+  // 5. 激活与跨框架握手
+  // =========================================================================
+  function startDomWork() {
+    if (domWorkStarted) return;
+    domWorkStarted = true;
+
+    const runSweep = () => {
+      try {
+        const titleEl = document.querySelector('title');
+        if (titleEl && !observedRoots.has(titleEl)) {
+          observedRoots.add(titleEl);
+          new MutationObserver(translateTitle).observe(titleEl, {
+            childList: true,
+            characterData: true,
+            subtree: true
+          });
+        }
+        if (document.documentElement) {
+          observeRoot(document.documentElement);
+        }
+        if (document.body) {
+          observeRoot(document.body);
+          document.querySelectorAll('iframe').forEach(handleIframeElement);
+        }
+        ensureFloatingPanel();
+        if (isEnabled) {
+          translateTitle();
+          if (document.body) {
+            translateNode(document.body);
+            sweepInputs(document.body);
+          }
+        }
+      } catch (err) {
+        console.error('[Stitch 汉化] DOM 扫描异常:', err);
+      }
+    };
+
+    runSweep();
+
+    document.addEventListener(
+      'click',
+      () => {
+        if (!isEnabled) return;
+        setTimeout(() => {
+          if (isEnabled && document.body) {
+            translateNode(document.body);
+            sweepInputs(document.body);
+          }
+        }, 250);
+        setTimeout(() => {
+          if (isEnabled && document.body) sweepInputs(document.body);
+        }, 700);
+      },
+      true
+    );
+
+    let count = 0;
+    const timer = setInterval(() => {
+      runSweep();
+      broadcastToChildFrames({ type: 'STITCH_I18N_ACTIVATE', enabled: isEnabled });
+      count += 1;
+      if (count >= 15) {
+        clearInterval(timer);
+        setInterval(() => {
+          if (isStitchTop && !panelDismissed && !document.getElementById('stitch-i18n-panel')) {
+            ensureFloatingPanel();
+          }
+          if (isEnabled && document.body) {
+            sweepInputs(document.body);
+          }
+        }, 1500);
+      }
+    }, 800);
+  }
+
+  function activate(initialEnabled) {
+    if (typeof initialEnabled === 'boolean') {
+      isEnabled = initialEnabled;
+    }
+    if (activated) {
+      applyLanguageState();
+      return;
+    }
+    activated = true;
+
+    console.log(`[Stitch 汉化 v${VERSION}] 已激活`, {
+      top: isStitchTop,
+      enabled: isEnabled,
+      href: location.href
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startDomWork, { once: true });
+      setTimeout(startDomWork, 800);
+    } else {
+      startDomWork();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+      if (e.code === 'KeyE') {
+        e.preventDefault();
+        startCoordinatedScan();
+      } else if (e.code === 'KeyL') {
+        e.preventDefault();
+        toggleLanguage();
+      }
+    });
+
+    if (isStitchTop && typeof GM_registerMenuCommand === 'function') {
+      try {
+        GM_registerMenuCommand('🌐 切换语言：中文 / 原版英文 (Alt+Shift+L)', toggleLanguage);
+        GM_registerMenuCommand('📋 扫描并复制未汉化英文 (Alt+Shift+E)', startCoordinatedScan);
+        GM_registerMenuCommand('🔬 诊断当前页输入框结构', startInputDiagnostic);
+        GM_registerMenuCommand('🔍 复制当前页 iframe 诊断信息', copyIframeOrigins);
+        GM_registerMenuCommand('👁️ 显示右下角悬浮工具条', () => {
+          panelDismissed = false;
+          ensureFloatingPanel();
+        });
+      } catch (_) {}
+    }
+  }
+
+  function onMessage(event) {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+
+    if (data.type === 'STITCH_I18N_PING' && isStitchTop) {
+      try {
+        if (event.source) {
+          event.source.postMessage(
+            { type: 'STITCH_I18N_ACTIVATE', enabled: isEnabled },
+            '*'
+          );
+        }
+      } catch (_) {}
+      return;
+    }
+
+    if (data.type === 'STITCH_I18N_ACTIVATE' && !isStitchTop) {
+      activate(typeof data.enabled === 'boolean' ? data.enabled : undefined);
+      broadcastToChildFrames({ type: 'STITCH_I18N_ACTIVATE', enabled: isEnabled });
+      return;
+    }
+
+    if (data.type === 'STITCH_I18N_SET_ENABLED' && !isStitchTop) {
+      isEnabled = Boolean(data.enabled);
+      if (!activated) {
+        activate(isEnabled);
+      } else {
+        applyLanguageState();
+      }
+      return;
+    }
+
+    if (!activated) return;
+
+    if (data.type === 'STITCH_I18N_TOGGLE_LANG' && isStitchTop) {
+      toggleLanguage();
+      return;
+    }
+
+    if (data.type === 'STITCH_I18N_TRIGGER_SCAN' && isStitchTop) {
+      startCoordinatedScan();
+      return;
+    }
+
+    if (data.type === 'STITCH_I18N_SCAN_REQ' && !isStitchTop) {
+      const local = scanLocalFrame();
+      try {
+        window.top.postMessage(
+          {
+            type: 'STITCH_I18N_SCAN_RES',
+            scanId: data.scanId,
+            items: local.items
+          },
+          '*'
+        );
+      } catch (_) {}
+      broadcastToChildFrames(data);
+      return;
+    }
+
+    if (
+      data.type === 'STITCH_I18N_SCAN_RES' &&
+      isStitchTop &&
+      activeScan &&
+      data.scanId === activeScan.scanId
+    ) {
+      activeScan.respondedFrames += 1;
+      if (Array.isArray(data.items)) {
+        for (const item of data.items) {
+          activeScan.itemsMap.set(normalizeKey(item), item);
+        }
+      }
+      return;
+    }
+
+    if (data.type === 'STITCH_I18N_DIAG_REQ' && !isStitchTop) {
+      const lines = inspectLocalInputs();
+      try {
+        window.top.postMessage(
+          { type: 'STITCH_I18N_DIAG_RES', diagId: data.diagId, lines },
+          '*'
+        );
+      } catch (_) {}
+      broadcastToChildFrames(data);
+      return;
+    }
+
+    if (
+      data.type === 'STITCH_I18N_DIAG_RES' &&
+      isStitchTop &&
+      activeDiag &&
+      data.diagId === activeDiag.diagId
+    ) {
+      if (Array.isArray(data.lines)) {
+        activeDiag.lines.push(...data.lines);
+      }
+    }
+  }
+
+  window.addEventListener('message', onMessage);
+
+  if (isStitchTop || isDirectStitchIframe) {
+    activate(isEnabled);
+  } else {
+    const sendPing = () => {
+      if (activated) return;
+      try {
+        window.top.postMessage({ type: 'STITCH_I18N_PING' }, '*');
+        if (window.parent !== window.top) {
+          window.parent.postMessage({ type: 'STITCH_I18N_PING' }, '*');
+        }
+      } catch (_) {}
+    };
+
+    sendPing();
+    setTimeout(sendPing, 300);
+    setTimeout(sendPing, 1000);
+    setTimeout(sendPing, 2500);
+
+    setTimeout(() => {
+      if (!activated) {
+        window.removeEventListener('message', onMessage);
+      }
+    }, 10000);
+  }
+})();
