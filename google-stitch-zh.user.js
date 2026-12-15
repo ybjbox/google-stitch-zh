@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Stitch 界面汉化脚本
 // @namespace    https://github.com/ybjbox/google-stitch-zh
-// @version      1.26.0
+// @version      1.27.0
 // @description  将 Google Stitch、Stitch Rapid、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、富文本伪元素占位符覆盖与跨域 iframe 穿透
 // @author       ybjbox
 // @homepageURL  https://github.com/ybjbox/google-stitch-zh
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.26.0';
+  const VERSION = '1.27.0';
   const STITCH_HOST = 'stitch.google.com';
   const STITCH_ORIGIN = 'https://stitch.google.com';
   const STORAGE_KEY = 'stitch_i18n_enabled';
@@ -532,7 +532,7 @@
     'Workspace name': '工作区名称',
     'Acme Co Widget': '例如：Acme Co 小组件',
 
-    // G. Stitch Loop 默认目标配置页（v1.26 新增）
+    // G. Stitch Loop 默认目标配置页
     'Default Loops': '默认 Loops',
     'Connect GitHub': '连接 GitHub',
     'Add Integrations': '添加集成',
@@ -542,7 +542,22 @@
     'Find and fix security vulnerabilities across dependencies, secrets, input handling, access control, and configuration.': '排查并修复依赖项、密钥、输入处理、访问控制及配置中的安全漏洞。',
     'Eliminate latency and performance bottlenecks across queries, asynchronous I/O, hot loops, and payloads.': '消除查询、异步 I/O、高频循环及数据负载中的延迟与性能瓶颈。',
     'Ensure the product remains fully accessible to all users by resolving compliance violations and adhering to accessibility guidelines.': '通过修复合规性问题并遵循无障碍规范，确保产品对所有用户都完全无障碍可用。',
-    'Sounds good': '好的'
+    'Sounds good': '好的',
+
+    // H. Stitch Loop 连接 GitHub 页（v1.27 新增）
+    'Get Loop to write PRs': '让 Loop 为你编写 PR',
+    'Connecting your Github repository lets Stitch Loop deliver': '连接你的 GitHub 仓库后，Stitch Loop 可提供',
+    'code-grounded suggestions': '基于代码的精准建议',
+    'and': '并',
+    'allows Stitch Loop to turn suggestions into fixes via': '允许 Stitch Loop 将建议转化为修复并提交',
+    'pull requests': 'Pull Request',
+    'generate suggestions only': '仅生成建议',
+    'codebase stays private': '代码库保持私密',
+    'securely stored': '安全存储',
+    'Sign in with GitHub to choose which organization and repositories Stitch Loop can access.': '使用 GitHub 登录，选择允许 Stitch Loop 访问的组织和仓库。',
+    'Connect to GitHub': '连接到 GitHub',
+    'Don\'t have GitHub admin access?': '没有 GitHub 管理员权限？',
+    'Continue without code': '暂不连接代码库，继续'
   };
 
   function normalizeKey(str) {
