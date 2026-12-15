@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Stitch 界面汉化脚本
 // @namespace    https://github.com/ybjbox/google-stitch-zh
-// @version      1.24.0
+// @version      1.25.0
 // @description  将 Google Stitch、Stitch Rapid、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、富文本伪元素占位符覆盖与跨域 iframe 穿透
 // @author       ybjbox
 // @homepageURL  https://github.com/ybjbox/google-stitch-zh
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.24.0';
+  const VERSION = '1.25.0';
   const STITCH_HOST = 'stitch.google.com';
   const STITCH_ORIGIN = 'https://stitch.google.com';
   const STORAGE_KEY = 'stitch_i18n_enabled';
@@ -70,6 +70,7 @@
     ['Paste a DESIGN.md file here', '在此粘贴 DESIGN.md 文件内容'],
     ['Paste a DESIGN.md file here...', '在此粘贴 DESIGN.md 文件内容...'],
     ['Paste a DESIGN.md file here\u2026', '在此粘贴 DESIGN.md 文件内容...'],
+    ['Acme Co Widget', '例如：Acme Co 小组件'],
     [
       'e.g., Favor dark mode examples from the design files. The attached image is an example of the brand logo.',
       '例如：优先参考设计文件中的深色模式示例。附图为品牌 Logo 示例。'
@@ -508,7 +509,7 @@
     'Project management board': '项目管理看板',
     'Shuffle suggestions': '换一批建议',
 
-    // E. Stitch Loop 引导页（v1.24 新增）
+    // E. Stitch Loop 引导页
     'Onboarding v3 - Stitch Loop': '新手引导 - Stitch Loop',
     'Skip to main content': '跳至主要内容',
     'Loop it, Improve it': '循环迭代，持续优化',
@@ -519,7 +520,17 @@
     'Loop is a product agent that drives outcomes on the metrics you care about': 'Loop 是一款围绕你关注的核心指标、以结果为导向的产品智能体',
     'Find existing Workspace': '查找已有工作区',
     'Explore example Workspace': '探索示例工作区',
-    'Notifications alt+T': '通知 (Alt+T)'
+    'Notifications alt+T': '通知 (Alt+T)',
+
+    // F. Stitch Loop 工作区创建页（v1.25 新增）
+    'Keep Funnel Conversion Up': '保持漏斗转化率提升',
+    'Tracking Metrics': '监测指标中',
+    'Fix Onboarding Copy': '优化新手引导文案',
+    'New PR #142': '新 PR #142',
+    'Merge': '合并',
+    'New Workspace': '新建工作区',
+    'Workspace name': '工作区名称',
+    'Acme Co Widget': '例如：Acme Co 小组件'
   };
 
   function normalizeKey(str) {
@@ -549,6 +560,7 @@
     normalizeKey('Paste a DESIGN.md file here'),
     normalizeKey('Paste a DESIGN.md file here...'),
     normalizeKey('Paste link here'),
+    normalizeKey('Acme Co Widget'),
     normalizeKey('e.g., Favor dark mode examples from the design files. The attached image is an example of the brand logo.')
   ]);
 
