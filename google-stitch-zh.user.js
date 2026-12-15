@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Stitch 界面汉化脚本
 // @namespace    https://github.com/ybjbox/google-stitch-zh
-// @version      1.30.0
+// @version      1.31.0
 // @description  将 Google Stitch、Stitch Rapid、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、富文本伪元素占位符覆盖与跨域 iframe 穿透
 // @author       ybjbox
 // @homepageURL  https://github.com/ybjbox/google-stitch-zh
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.30.0';
+  const VERSION = '1.31.0';
   const STITCH_HOST = 'stitch.google.com';
   const STITCH_ORIGIN = 'https://stitch.google.com';
   const STORAGE_KEY = 'stitch_i18n_enabled';
@@ -731,7 +731,7 @@
     'Dark mode': '深色模式',
     'Licenses': '开源许可',
 
-    // P. Stitch Loop 命令面板、通知面板与长描述（v1.30 新增）
+    // P. Stitch Loop 命令面板、通知面板与长描述
     'Command Palette': '命令面板',
     'Search for a command to run...': '搜索要运行的命令...',
     'Type a command or search...': '输入命令或搜索...',
@@ -741,7 +741,40 @@
     'Updates that require review will show up here': '需要你评审的更新将显示在这里',
     'Systematically identify and resolve latency and performance bottlenecks across the codebase. Scope includes eliminating database and network waterfalls, resolving asynchronous I/O and concurrency stalls, optimizing hot-path algorithmic loops, and reducing payload over-fetching and redundant recomputation.': '系统性地识别并解决代码库中的延迟与性能瓶颈。范围包括消除数据库和网络瀑布流、解决异步 I/O 与并发停滞、优化热路径算法循环，以及减少数据负载过度获取与冗余重复计算。',
     'Failed': '失败',
-    'Closed': '已关闭'
+    'Closed': '已关闭',
+
+    // Q. Stitch Loop 安全详情页与指标词条（v1.31 新增）
+    'No critical flaws, but ten confirmed P2/P3 SSRF and access gaps.': '无严重缺陷，但确认存在 10 项 P2/P3 级 SSRF 与访问控制漏洞。',
+    'last run': '上次运行',
+    'Systematically identify and remediate application security risks across the codebase. Scope includes vulnerable dependencies, hard-coded secrets, injection and unsafe input handling, authentication and authorization gaps, insecure configuration, sensitive data exposure, and CI/CD supply chain weaknesses.': '系统性地识别并修复代码库中的应用安全风险。范围涵盖存在漏洞的依赖项、硬编码密钥、注入与不安全输入处理、认证与授权缺陷、不安全配置、敏感数据泄露以及 CI/CD 供应链薄弱环节。',
+    'High-severity security findings (P0/P1)': '高危安全发现（P0/P1）',
+    'baseline': '基线',
+    'Edit High-severity security findings (P0/P1)': '编辑高危安全发现（P0/P1）',
+    'Count of reachable P0 and P1 security findings identified by the codebase security scan (including findings matching existing insights).': '代码库安全扫描识别出的可达 P0 和 P1 级安全发现数量（含与已有洞察匹配的发现）。',
+    'Info for High-severity security findings (P0/P1)': '高危安全发现（P0/P1）说明',
+    'Total codebase security findings': '代码库安全发现总数',
+    'Edit Total codebase security findings': '编辑代码库安全发现总数',
+    'Total count of reachable security findings (P0-P3) across all vulnerability types identified by the codebase security scan.': '代码库安全扫描识别出的所有漏洞类型中，可达安全发现（P0-P3）的总数量。',
+    'Info for Total codebase security findings': '代码库安全发现总数说明',
+
+    // R. Stitch Loop 无障碍详情页与指标词条（v1.31 新增）
+    '30 WCAG violations and 60% keyboard journey pass rate block accessibility': '存在 30 项 WCAG 违规且键盘操作旅程通过率为 60%，阻碍无障碍体验。',
+    'Identify accessibility defects across all frontend pages and UI components. Look up and verify official W3C guidelines (WCAG 2.2) so that every discovered insight and proposed solution includes exact criteria citations and source code references.': '排查所有前端页面与 UI 组件的无障碍缺陷。核查并对照官方 W3C 规范（WCAG 2.2），确保每条发现的洞察与修复方案均附带准确条款引用与源码位置。',
+    'Automated WCAG 2.2 A/AA violation nodes': '自动化 WCAG 2.2 A/AA 违规节点数',
+    'Edit Automated WCAG 2.2 A/AA violation nodes': '编辑自动化 WCAG 2.2 A/AA 违规节点数',
+    'Total DOM nodes failing axe-core WCAG 2.2 Level A and AA checks across 7 core frontend UI states (home unauthed, login modal, home authed, settings drawer, AI diagnose modal, admin edit mode, and light theme). Lower is better.': '在 7 个核心前端界面状态（未登录首页、登录弹窗、已登录首页、设置抽屉、AI 诊断弹窗、后台编辑模式与浅色主题）下，未通过 axe-core WCAG 2.2 A 级和 AA 级检查的 DOM 节点总数。越低越好。',
+    'Info for Automated WCAG 2.2 A/AA violation nodes': '自动化 WCAG 2.2 A/AA 违规节点数说明',
+    'Failing WCAG 2.2 A/AA criteria': '未通过的 WCAG 2.2 A/AA 条款数',
+    'Edit Failing WCAG 2.2 A/AA criteria': '编辑未通过的 WCAG 2.2 A/AA 条款数',
+    'Number of unique WCAG 2.2 Level A and AA success criteria with at least one automated axe-core violation across the 7 audited frontend UI states. Lower is better.': '在审计的 7 个前端界面状态下，至少存在一项 axe-core 自动化违规的唯一 WCAG 2.2 A 级和 AA 级成功准则数量。越低越好。',
+    'Info for Failing WCAG 2.2 A/AA criteria': '未通过的 WCAG 2.2 A/AA 条款数说明',
+    'Keyboard-completable core journeys': '可全键盘完成的核心旅程占比',
+    'Edit Keyboard-completable core journeys': '编辑可全键盘完成的核心旅程占比',
+    'Percentage of 5 critical frontend user journeys that can be completed end-to-end using keyboard only without a pointing device. Higher is better.': '仅使用键盘、无需指针设备即可端到端完成的 5 条关键前端用户旅程占比。越高越好。',
+    'Info for Keyboard-completable core journeys': '可全键盘完成的核心旅程占比说明',
+
+    // S. 技能折叠控件（v1.31 新增）
+    'Collapse skill': '收起技能'
   };
 
   function normalizeKey(str) {
