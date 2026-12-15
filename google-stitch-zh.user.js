@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Stitch 界面汉化脚本
 // @namespace    https://github.com/ybjbox/google-stitch-zh
-// @version      1.25.0
+// @version      1.26.0
 // @description  将 Google Stitch、Stitch Rapid、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、富文本伪元素占位符覆盖与跨域 iframe 穿透
 // @author       ybjbox
 // @homepageURL  https://github.com/ybjbox/google-stitch-zh
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.25.0';
+  const VERSION = '1.26.0';
   const STITCH_HOST = 'stitch.google.com';
   const STITCH_ORIGIN = 'https://stitch.google.com';
   const STORAGE_KEY = 'stitch_i18n_enabled';
@@ -522,7 +522,7 @@
     'Explore example Workspace': '探索示例工作区',
     'Notifications alt+T': '通知 (Alt+T)',
 
-    // F. Stitch Loop 工作区创建页（v1.25 新增）
+    // F. Stitch Loop 工作区创建页
     'Keep Funnel Conversion Up': '保持漏斗转化率提升',
     'Tracking Metrics': '监测指标中',
     'Fix Onboarding Copy': '优化新手引导文案',
@@ -530,7 +530,19 @@
     'Merge': '合并',
     'New Workspace': '新建工作区',
     'Workspace name': '工作区名称',
-    'Acme Co Widget': '例如：Acme Co 小组件'
+    'Acme Co Widget': '例如：Acme Co 小组件',
+
+    // G. Stitch Loop 默认目标配置页（v1.26 新增）
+    'Default Loops': '默认 Loops',
+    'Connect GitHub': '连接 GitHub',
+    'Add Integrations': '添加集成',
+    'Meet your first Loops': '认识你的首批 Loops',
+    'Loops are continuous objectives that guide Stitch Loop\'s work. These 3 are enabled by default.': 'Loops 是指导 Stitch Loop 工作的持续性目标。以下 3 项默认开启。',
+    'Default': '默认',
+    'Find and fix security vulnerabilities across dependencies, secrets, input handling, access control, and configuration.': '排查并修复依赖项、密钥、输入处理、访问控制及配置中的安全漏洞。',
+    'Eliminate latency and performance bottlenecks across queries, asynchronous I/O, hot loops, and payloads.': '消除查询、异步 I/O、高频循环及数据负载中的延迟与性能瓶颈。',
+    'Ensure the product remains fully accessible to all users by resolving compliance violations and adhering to accessibility guidelines.': '通过修复合规性问题并遵循无障碍规范，确保产品对所有用户都完全无障碍可用。',
+    'Sounds good': '好的'
   };
 
   function normalizeKey(str) {
