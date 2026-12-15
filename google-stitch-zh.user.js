@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Stitch 界面汉化脚本
 // @namespace    https://github.com/ybjbox/google-stitch-zh
-// @version      1.27.0
+// @version      1.28.0
 // @description  将 Google Stitch、Stitch Rapid、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、富文本伪元素占位符覆盖与跨域 iframe 穿透
 // @author       ybjbox
 // @homepageURL  https://github.com/ybjbox/google-stitch-zh
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.27.0';
+  const VERSION = '1.28.0';
   const STITCH_HOST = 'stitch.google.com';
   const STITCH_ORIGIN = 'https://stitch.google.com';
   const STORAGE_KEY = 'stitch_i18n_enabled';
@@ -71,6 +71,8 @@
     ['Paste a DESIGN.md file here...', '在此粘贴 DESIGN.md 文件内容...'],
     ['Paste a DESIGN.md file here\u2026', '在此粘贴 DESIGN.md 文件内容...'],
     ['Acme Co Widget', '例如：Acme Co 小组件'],
+    ['e.g. Watch onboarding for regressions and UX friction...', '例如：监测新手引导流程中的回归问题与体验卡点...'],
+    ['e.g. Watch onboarding for regressions and UX friction\u2026', '例如：监测新手引导流程中的回归问题与体验卡点...'],
     [
       'e.g., Favor dark mode examples from the design files. The attached image is an example of the brand logo.',
       '例如：优先参考设计文件中的深色模式示例。附图为品牌 Logo 示例。'
@@ -544,7 +546,7 @@
     'Ensure the product remains fully accessible to all users by resolving compliance violations and adhering to accessibility guidelines.': '通过修复合规性问题并遵循无障碍规范，确保产品对所有用户都完全无障碍可用。',
     'Sounds good': '好的',
 
-    // H. Stitch Loop 连接 GitHub 页（v1.27 新增）
+    // H. Stitch Loop 连接 GitHub 页
     'Get Loop to write PRs': '让 Loop 为你编写 PR',
     'Connecting your Github repository lets Stitch Loop deliver': '连接你的 GitHub 仓库后，Stitch Loop 可提供',
     'code-grounded suggestions': '基于代码的精准建议',
@@ -557,7 +559,92 @@
     'Sign in with GitHub to choose which organization and repositories Stitch Loop can access.': '使用 GitHub 登录，选择允许 Stitch Loop 访问的组织和仓库。',
     'Connect to GitHub': '连接到 GitHub',
     'Don\'t have GitHub admin access?': '没有 GitHub 管理员权限？',
-    'Continue without code': '暂不连接代码库，继续'
+    'Continue without code': '暂不连接代码库，继续',
+
+    // I. Stitch Loop 添加仓库页（v1.28 新增）
+    'Add repos to your Workspace': '添加仓库到你的工作区',
+    'Choose the repositories Stitch Loop should analyze and suggest improvements for.': '选择需要 Stitch Loop 分析并提供改进建议的仓库。',
+    'Change': '更改',
+    'Search repositories': '搜索仓库',
+    'Select up to 5 items': '最多选择 5 项',
+    'Add repos': '添加仓库',
+    'Add 1 repo': '添加 1 个仓库',
+    'Saving...': '正在保存...',
+
+    // J. Stitch Loop 添加上下文 / 集成页（v1.28 新增）
+    'Add Context': '添加上下文',
+    'Point Stitch Loop to data streams and files that can help it make better suggestions': '为 Stitch Loop 指定数据流和文件，帮助它提供更精准的建议',
+    'Amplitude Logo': 'Amplitude 图标',
+    'Keep API Usage High': '保持高 API 使用率',
+    'Upload a file as context': '上传文件作为上下文',
+    'Browse integrations...': '浏览集成...',
+    'Skip for now': '暂时跳过',
+
+    // K. Stitch Loop 工作区主界面与对话栏（v1.28 新增）
+    'Home': '首页',
+    'Breadcrumb': '面包屑导航',
+    'Overview': '概览',
+    'Search': '搜索',
+    'Workspace sidebar': '工作区侧边栏',
+    'Navigation': '导航',
+    'Context': '上下文',
+    'Skills': '技能',
+    'Feedback': '反馈',
+    'Resize sidebar': '调整侧边栏宽度',
+    'Find a loop or a suggestion...': '查找 Loop 或建议...',
+    'Close search': '关闭搜索',
+    'Open search': '打开搜索',
+    'Grid': '网格视图',
+    'Basic': '精简视图',
+    'Expanded': '展开视图',
+    'Create loop': '创建 Loop',
+    'All Loops': '全部 Loops',
+    'My Loops': '我的 Loops',
+    'Starred': '已星标',
+    'Sort by': '排序方式',
+    'Date': '日期',
+    'Health': '健康度',
+    'Get notified about new suggestions via email?': '是否通过邮件接收新建议通知？',
+    'Yes': '是',
+    'Dismiss': '忽略',
+    'Show more': '显示更多',
+    'Add more Loops': '添加更多 Loops',
+    'e.g. Watch onboarding for regressions and UX friction...': '例如：监测新手引导流程中的回归问题与体验卡点...',
+    'Optimize System Performance': '优化系统性能',
+    'Star loop': '星标 Loop',
+    'No measurements yet': '暂无监测数据',
+    'Suggestions': '建议',
+    'In progress': '进行中',
+    'Ready for review': '待评审',
+    'queued': '排队中',
+    'Ensure Web Accessibility': '保障 Web 无障碍体验',
+    'Harden Application Security': '加固应用安全',
+    'Stitch can make mistakes, so double-check it and': 'Stitch 可能会出错，请仔细核对并',
+    'use code with caution (opens in a new tab)': '谨慎使用代码（在新标签页中打开）',
+    'use code with caution': '谨慎使用代码',
+    '. You\'re responsible for the actions Stitch takes.': '。你需对 Stitch 执行的操作负责。',
+    'Dismiss disclaimer': '关闭免责声明',
+    'Chat': '对话',
+    'Resize chat': '调整对话栏宽度',
+    'Current chat, chat history': '当前对话、历史记录',
+    'Current chat': '当前对话',
+    'New chat': '新建对话',
+    'Close chat': '关闭对话',
+    'Ask anything about your workspace...': '询问关于你工作区的任何问题...',
+    'Chat message': '对话消息',
+    'Summarise recent suggestions...': '总结近期建议...',
+    'Generate a weekly report...': '生成周报...',
+    'Draft a status update...': '起草一份状态更新...',
+    'Send': '发送',
+    'Help me create a new Loop': '帮我创建一个新的 Loop',
+    'What changed across my loops this week?': '本周我的 Loops 有哪些变化？',
+    'Which loop needs my attention?': '哪个 Loop 需要我重点关注？',
+    'Personal': '个人',
+    'No workspaces': '暂无工作区',
+    'Workspace Settings': '工作区设置',
+    'Search history...': '搜索历史记录...',
+    'Search chat history': '搜索对话历史',
+    'No previous sessions': '暂无历史会话'
   };
 
   function normalizeKey(str) {
@@ -588,6 +675,7 @@
     normalizeKey('Paste a DESIGN.md file here...'),
     normalizeKey('Paste link here'),
     normalizeKey('Acme Co Widget'),
+    normalizeKey('e.g. Watch onboarding for regressions and UX friction...'),
     normalizeKey('e.g., Favor dark mode examples from the design files. The attached image is an example of the brand logo.')
   ]);
 
@@ -600,6 +688,10 @@
   const TIME_UNIT_MAP = { second: '秒', minute: '分钟', hour: '小时', day: '天', week: '周', month: '个月', year: '年' };
   const PER_WEEK_REGEX = /^([+-]?\d+(?:\.\d+)?%)\s+per\s+week$/i;
   const FILE_SIZE_LIMIT_REGEX = /^files?\s+must\s+be\s+(\d+(?:\.\d+)?\s*(?:b|kb|mb|gb))\s+or\s+smaller\.?$/i;
+  const ADD_REPOS_REGEX = /^add\s+(\d+)\s+repos?$/i;
+  const SELECT_UP_TO_REGEX = /^select\s+up\s+to\s+(\d+)\s+items?$/i;
+  const NEW_PR_REGEX = /^new\s+pr\s+#(\d+)$/i;
+  const TAILORED_LOOPS_REGEX = /^create\s+new\s+tailored\s+loops\s+for\s+(.+)$/i;
 
   const SKIP_CHILDREN_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'INPUT']);
   const ICON_TAGS = new Set(['MAT-ICON', 'MD-ICON', 'GOOGLE-SYMBOLS', 'M-ICON', 'DESC']);
@@ -682,6 +774,22 @@
     if (!translated) {
       const m = key.match(FILE_SIZE_LIMIT_REGEX);
       if (m) translated = `文件大小不能超过 ${m[1].replace(/\s+/g, '').toUpperCase()}`;
+    }
+    if (!translated) {
+      const m = key.match(ADD_REPOS_REGEX);
+      if (m) translated = `添加 ${m[1]} 个仓库`;
+    }
+    if (!translated) {
+      const m = key.match(SELECT_UP_TO_REGEX);
+      if (m) translated = `最多选择 ${m[1]} 项`;
+    }
+    if (!translated) {
+      const m = key.match(NEW_PR_REGEX);
+      if (m) translated = `新 PR #${m[1]}`;
+    }
+    if (!translated) {
+      const m = trimmed.match(TAILORED_LOOPS_REGEX);
+      if (m) translated = `为 ${m[1]} 创建新的专属 Loops`;
     }
     if (!translated) return raw;
 
@@ -958,7 +1066,17 @@
     if (!cleaned || cleaned.length > 200 || !/[a-zA-Z]{2,}/.test(cleaned)) return false;
     if (/[\u4e00-\u9fff]/.test(cleaned) || SNAKE_ICON_RE.test(cleaned) || URL_OR_EMAIL_RE.test(cleaned)) return false;
     const key = normalizeKey(cleaned);
-    if (LOWER_DICT[key] || DATE_REGEX.test(key) || RELATIVE_TIME_REGEX.test(key) || PER_WEEK_REGEX.test(key) || FILE_SIZE_LIMIT_REGEX.test(key)) return false;
+    if (
+      LOWER_DICT[key] ||
+      DATE_REGEX.test(key) ||
+      RELATIVE_TIME_REGEX.test(key) ||
+      PER_WEEK_REGEX.test(key) ||
+      FILE_SIZE_LIMIT_REGEX.test(key) ||
+      ADD_REPOS_REGEX.test(key) ||
+      SELECT_UP_TO_REGEX.test(key) ||
+      NEW_PR_REGEX.test(key) ||
+      TAILORED_LOOPS_REGEX.test(cleaned)
+    ) return false;
     return true;
   }
 
