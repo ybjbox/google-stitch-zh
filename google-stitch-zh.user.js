@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Stitch 界面汉化脚本
 // @namespace    https://github.com/ybjbox/google-stitch-zh
-// @version      1.28.0
+// @version      1.29.0
 // @description  将 Google Stitch、Stitch Rapid、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、富文本伪元素占位符覆盖与跨域 iframe 穿透
 // @author       ybjbox
 // @homepageURL  https://github.com/ybjbox/google-stitch-zh
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.28.0';
+  const VERSION = '1.29.0';
   const STITCH_HOST = 'stitch.google.com';
   const STITCH_ORIGIN = 'https://stitch.google.com';
   const STORAGE_KEY = 'stitch_i18n_enabled';
@@ -644,7 +644,92 @@
     'Workspace Settings': '工作区设置',
     'Search history...': '搜索历史记录...',
     'Search chat history': '搜索对话历史',
-    'No previous sessions': '暂无历史会话'
+    'No previous sessions': '暂无历史会话',
+
+    // L. Stitch Loop 详情页（v1.29 新增）
+    'Previous': '上一个',
+    'Show less': '收起',
+    'Loop progress': 'Loop 进度',
+    'Add metric': '添加指标',
+    'Tasks': '任务',
+    'Activity': '动态',
+    'Active': '运行中',
+    'Loop run queued': 'Loop 运行排队中',
+    'Waiting for model capacity. Generation will start automatically.': '正在等待模型算力，生成将自动开始。',
+    'Why is this loop\'s health score what it is?': '为什么这个 Loop 的健康度评分是这样？',
+    'What should I start first?': '我应该先从哪一项开始？',
+    'Suggest a metric to track': '推荐一个需要追踪的指标',
+    'Re-run Loop': '重新运行 Loop',
+    'Pause Loop': '暂停 Loop',
+    'Copy link': '复制链接',
+    'Edit': '编辑',
+
+    // M. Stitch Loop 上下文与集成页（v1.29 新增）
+    'Integrations': '集成',
+    'Files': '文件',
+    'Links': '链接',
+    'How Loop learns': 'Loop 如何学习',
+    'Point Stitch Loop to data streams about your product like error monitoring, product analytics, and more': '为 Stitch Loop 接入产品相关的数据流，例如错误监控、产品分析等',
+    'Add': '添加',
+    'Connect your tools': '连接你的工具',
+    'Stitch Loop integrates with 188+ tools — connect your stack and let Stitch Loop work with real context.': 'Stitch Loop 支持集成 188+ 款工具——连接你的技术栈，让 Stitch Loop 基于真实上下文开展工作。',
+    'Add your first integration': '添加你的首个集成',
+    'Show built-in integrations': '显示内置集成',
+    'How does Stitch Loop handle data privacy and security?': 'Stitch Loop 如何保障数据隐私与安全？',
+    'What changed in the last sprint?': '上一个迭代周期有哪些变化？',
+    'Connect Slack or Linear': '连接 Slack 或 Linear',
+    'What context are my loops missing?': '我的 Loops 缺少哪些上下文？',
+    'Point Stitch Loop to documents to help it understand your product': '为 Stitch Loop 提供文档，帮助它更好地理解你的产品',
+    'Attach static context': '添加静态上下文',
+    'Add file': '添加文件',
+    'Find tasks blocked on review...': '查找卡在评审环节的任务...',
+    'Point Stitch Loop to web documentation and links': '为 Stitch Loop 提供网页文档和链接',
+    'Attach web links': '添加网页链接',
+    'Add link': '添加链接',
+    'Source code repositories connected to this workspace': '已连接到此工作区的源代码仓库',
+    'How Stitch Loop builds context from your workspace activity': 'Stitch Loop 如何从你的工作区活动中构建上下文',
+    'Stitch Loop learns with your team': 'Stitch Loop 与你的团队共同学习',
+    'Stitch Loop automatically learns codebase conventions, architecture decisions, and product patterns as your team works in this workspace.': '随着你的团队在此工作区中开展工作，Stitch Loop 会自动学习代码库规范、架构决策和产品模式。',
+
+    // N. Stitch Loop 技能页（v1.29 新增）
+    'Product description': '产品描述',
+    'Download': '下载',
+    'Add skill': '添加技能',
+    'Find': '查找',
+    'Find skills': '查找技能',
+    'Skill files': '技能文件',
+    'Insight guidelines': '洞察指南',
+    'Insight protocol': '洞察规范',
+    'Insight workflow': '洞察工作流',
+    'Investigate coding task': '排查编码任务',
+    'Investigate insight': '排查洞察',
+    'Investigate session trace': '排查会话追踪',
+    'Investigation report guidelines': '排查报告指南',
+    'Manage skills': '管理技能',
+    'Performance optimization guidelines': '性能优化指南',
+    'Priority metrics': '核心指标',
+    'Run web app': '运行 Web 应用',
+    'Security hardening guidelines': '安全加固指南',
+    'Solution guidelines': '方案指南',
+    'Solution protocol': '方案规范',
+    'Solution workflow': '方案工作流',
+    'Stitch design': 'Stitch 设计',
+    'System overview': '系统概览',
+    'System workflow': '系统工作流',
+    'Web accessibility guidelines': 'Web 无障碍指南',
+    'No content': '暂无内容',
+    'Add content': '添加内容',
+    'Create a skill from my last task': '根据我上一个任务创建技能',
+    'Explain what this skill does': '解释这个技能的作用',
+    'Which loops use this skill?': '哪些 Loops 使用了这个技能？',
+
+    // O. Stitch Loop 用户菜单（v1.29 新增）
+    'User Settings': '用户设置',
+    'Become a Design Partner': '成为设计合作伙伴',
+    'Toggle theme': '切换主题',
+    'Light mode': '浅色模式',
+    'Dark mode': '深色模式',
+    'Licenses': '开源许可'
   };
 
   function normalizeKey(str) {
