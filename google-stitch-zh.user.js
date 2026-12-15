@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Stitch 界面汉化脚本
 // @namespace    https://github.com/ybjbox/google-stitch-zh
-// @version      1.29.0
+// @version      1.30.0
 // @description  将 Google Stitch、Stitch Rapid、Stitch Loop 及候补名单页 (stitch.google.com) 汉化为简体中文，支持中/EN 一键切换、富文本伪元素占位符覆盖与跨域 iframe 穿透
 // @author       ybjbox
 // @homepageURL  https://github.com/ybjbox/google-stitch-zh
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.29.0';
+  const VERSION = '1.30.0';
   const STITCH_HOST = 'stitch.google.com';
   const STITCH_ORIGIN = 'https://stitch.google.com';
   const STORAGE_KEY = 'stitch_i18n_enabled';
@@ -561,7 +561,7 @@
     'Don\'t have GitHub admin access?': '没有 GitHub 管理员权限？',
     'Continue without code': '暂不连接代码库，继续',
 
-    // I. Stitch Loop 添加仓库页（v1.28 新增）
+    // I. Stitch Loop 添加仓库页
     'Add repos to your Workspace': '添加仓库到你的工作区',
     'Choose the repositories Stitch Loop should analyze and suggest improvements for.': '选择需要 Stitch Loop 分析并提供改进建议的仓库。',
     'Change': '更改',
@@ -571,7 +571,7 @@
     'Add 1 repo': '添加 1 个仓库',
     'Saving...': '正在保存...',
 
-    // J. Stitch Loop 添加上下文 / 集成页（v1.28 新增）
+    // J. Stitch Loop 添加上下文 / 集成页
     'Add Context': '添加上下文',
     'Point Stitch Loop to data streams and files that can help it make better suggestions': '为 Stitch Loop 指定数据流和文件，帮助它提供更精准的建议',
     'Amplitude Logo': 'Amplitude 图标',
@@ -580,7 +580,7 @@
     'Browse integrations...': '浏览集成...',
     'Skip for now': '暂时跳过',
 
-    // K. Stitch Loop 工作区主界面与对话栏（v1.28 新增）
+    // K. Stitch Loop 工作区主界面与对话栏
     'Home': '首页',
     'Breadcrumb': '面包屑导航',
     'Overview': '概览',
@@ -646,7 +646,7 @@
     'Search chat history': '搜索对话历史',
     'No previous sessions': '暂无历史会话',
 
-    // L. Stitch Loop 详情页（v1.29 新增）
+    // L. Stitch Loop 详情页
     'Previous': '上一个',
     'Show less': '收起',
     'Loop progress': 'Loop 进度',
@@ -664,7 +664,7 @@
     'Copy link': '复制链接',
     'Edit': '编辑',
 
-    // M. Stitch Loop 上下文与集成页（v1.29 新增）
+    // M. Stitch Loop 上下文与集成页
     'Integrations': '集成',
     'Files': '文件',
     'Links': '链接',
@@ -691,7 +691,7 @@
     'Stitch Loop learns with your team': 'Stitch Loop 与你的团队共同学习',
     'Stitch Loop automatically learns codebase conventions, architecture decisions, and product patterns as your team works in this workspace.': '随着你的团队在此工作区中开展工作，Stitch Loop 会自动学习代码库规范、架构决策和产品模式。',
 
-    // N. Stitch Loop 技能页（v1.29 新增）
+    // N. Stitch Loop 技能页
     'Product description': '产品描述',
     'Download': '下载',
     'Add skill': '添加技能',
@@ -723,13 +723,25 @@
     'Explain what this skill does': '解释这个技能的作用',
     'Which loops use this skill?': '哪些 Loops 使用了这个技能？',
 
-    // O. Stitch Loop 用户菜单（v1.29 新增）
+    // O. Stitch Loop 用户菜单
     'User Settings': '用户设置',
     'Become a Design Partner': '成为设计合作伙伴',
     'Toggle theme': '切换主题',
     'Light mode': '浅色模式',
     'Dark mode': '深色模式',
-    'Licenses': '开源许可'
+    'Licenses': '开源许可',
+
+    // P. Stitch Loop 命令面板、通知面板与长描述（v1.30 新增）
+    'Command Palette': '命令面板',
+    'Search for a command to run...': '搜索要运行的命令...',
+    'Type a command or search...': '输入命令或搜索...',
+    'Pages': '页面',
+    'Notification settings': '通知设置',
+    'No notifications': '暂无通知',
+    'Updates that require review will show up here': '需要你评审的更新将显示在这里',
+    'Systematically identify and resolve latency and performance bottlenecks across the codebase. Scope includes eliminating database and network waterfalls, resolving asynchronous I/O and concurrency stalls, optimizing hot-path algorithmic loops, and reducing payload over-fetching and redundant recomputation.': '系统性地识别并解决代码库中的延迟与性能瓶颈。范围包括消除数据库和网络瀑布流、解决异步 I/O 与并发停滞、优化热路径算法循环，以及减少数据负载过度获取与冗余重复计算。',
+    'Failed': '失败',
+    'Closed': '已关闭'
   };
 
   function normalizeKey(str) {
@@ -1148,7 +1160,7 @@
   function isCandidateUntranslated(raw) {
     if (!raw || typeof raw !== 'string') return false;
     const cleaned = raw.replace(/\s+/g, ' ').trim();
-    if (!cleaned || cleaned.length > 200 || !/[a-zA-Z]{2,}/.test(cleaned)) return false;
+    if (!cleaned || cleaned.length > 600 || !/[a-zA-Z]{2,}/.test(cleaned)) return false;
     if (/[\u4e00-\u9fff]/.test(cleaned) || SNAKE_ICON_RE.test(cleaned) || URL_OR_EMAIL_RE.test(cleaned)) return false;
     const key = normalizeKey(cleaned);
     if (
